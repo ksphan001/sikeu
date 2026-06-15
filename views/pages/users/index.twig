@@ -1,0 +1,270 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Administrator</div>
+        <h2 class="page-title">Manajemen Admin / Pengguna</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    <div class="row row-cards">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header d-flex justify-content-between align-items-center">
+            <h3 class="card-title">Daftar Pengguna</h3>
+            <button type="button" class="btn btn-primary d-none d-md-inline-block" onclick="openModalTambah()">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                Tambah Pengguna
+            </button>
+            <button type="button" class="btn btn-primary btn-icon d-md-none" onclick="openModalTambah()" title="Tambah Pengguna">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </button>
+          </div>
+          <div class="card-body p-0">
+            <!-- MOBILE VIEW -->
+            <div class="d-md-none">
+                {% for u in users %}
+                <div class="card mb-2">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                             <div>
+                                 <div class="font-weight-bold">{{ u.nama_lengkap }}</div>
+                                 <div class="text-muted small">@{{ u.username }} | <span class="badge bg-blue-lt">{{ u.role|upper }}</span></div>
+                             </div>
+                             
+                             <div class="dropdown">
+                                <a href="#" class="btn btn-link btn-icon text-muted" data-bs-toggle="dropdown">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-dots-vertical" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <h6 class="dropdown-header">Aksi</h6>
+                                    <button type="button" class="dropdown-item" 
+                                            onclick='openModalEdit({{ u|json_encode|raw }}, {{ pagination.current_page }})'>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-edit me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7h-3a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-3" /><path d="M9 15h3l8.5 -8.5a1.5 1.5 0 0 0 -4 -4l-8.5 8.5v3" /><line x1="16" y1="5" x2="19" y2="8" /></svg>
+                                        Edit User
+                                    </button>
+                                    {% if u.id != 1 %}
+                                    <div class="dropdown-divider"></div>
+                                    <button type="button" class="dropdown-item text-danger" 
+                                            onclick="confirmDelete('{{ u.id }}', '{{ u.nama_lengkap }}')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-trash me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                        Hapus User
+                                    </button>
+                                    {% endif %}
+                                </div>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- DESKTOP VIEW -->
+            <div class="table-responsive d-none d-md-block">
+                <table class="table table-vcenter card-table table-striped">
+                <thead>
+                    <tr>
+                    <th>Nama Lengkap</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th class="w-1"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                    <td>{{ u.nama_lengkap }}</td>
+                    <td class="text-muted">{{ u.username }}</td>
+                    <td><span class="badge bg-blue-lt">{{ u.role|upper }}</span></td>
+                    <td>
+                        <div class="btn-list flex-nowrap justify-content-end">
+                            <button type="button" class="btn btn-blue btn-icon btn-sm" 
+                                    onclick='openModalEdit({{ u|json_encode|raw }}, {{ pagination.current_page }})' title="Edit User">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 20h4l10.5 -10.5a1.5 1.5 0 0 0 -4 -4l-10.5 10.5v4" /><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" /></svg>
+                            </button>
+                            {% if u.id != 1 %}
+                            <button type="button" class="btn btn-danger btn-icon btn-sm" 
+                                    onclick="confirmDelete('{{ u.id }}', '{{ u.nama_lengkap }}')" title="Hapus User">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                            </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                </table>
+            </div>
+          </div>
+          <div class="d-none d-md-block">
+              {% include "partials/pagination.twig" %}
+          </div>
+          <div class="d-md-none mt-3 pb-4 mb-4">
+              {% include "partials/pagination.twig" %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL USER -->
+<div class="modal modal-blur fade" id="modal-user" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form action="{{ base_url }}/users/simpan" method="POST" class="modal-content">
+      {{ csrf_field | raw }}
+      <input type="hidden" name="id" id="form-id">
+      <input type="hidden" name="page" id="form-page">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-title">Tambah Pengguna</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label required">Nama Lengkap</label>
+            <input type="text" name="nama_lengkap" id="form-nama" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label required">Username</label>
+            <input type="text" name="username" id="form-username" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" id="label-password">Password</label>
+            <input type="password" name="password" id="form-password" class="form-control" placeholder="">
+            <small class="form-hint" id="hint-password">Wajib diisi untuk pengguna baru.</small>
+        </div>
+        <div class="mb-3">
+            <label class="form-label required">Role / Hak Akses</label>
+            <select name="role" id="form-role" class="form-select" required>
+                <option value="admin">Admin</option>
+                <option value="bendahara">Bendahara</option>
+                <option value="keamanan">Keamanan</option>
+            </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-primary ms-auto">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            Simpan
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Flash Message SweetAlert
+    {% if flash %}
+    Swal.fire({
+        icon: '{{ flash.type == "danger" ? "error" : "success" }}',
+        title: '{{ flash.type == "danger" ? "Gagal" : "Berhasil" }}',
+        text: '{{ flash.msg }}',
+        timer: 3000,
+        showConfirmButton: false
+    });
+    {% endif %}
+    
+    // Close button handlers
+    var closeButtons = document.querySelectorAll('[data-bs-dismiss="modal"]');
+    closeButtons.forEach(function(btn) {
+        btn.addEventListener('click', closeModal);
+    });
+    
+    // Backdrop click handler
+    document.addEventListener('click', function(e) {
+        if (e.target.id === 'modalBackdrop') {
+            closeModal();
+        }
+    });
+});
+
+function openModal() {
+    var modalElement = document.getElementById('modal-user');
+    modalElement.classList.add('show');
+    modalElement.style.display = 'block';
+    document.body.classList.add('modal-open');
+    
+    // Create backdrop
+    var backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop fade show';
+    backdrop.id = 'modalBackdrop';
+    document.body.appendChild(backdrop);
+}
+
+function closeModal() {
+    var modalElement = document.getElementById('modal-user');
+    modalElement.classList.remove('show');
+    modalElement.style.display = 'none';
+    document.body.classList.remove('modal-open');
+    
+    // Remove backdrop
+    var backdrop = document.getElementById('modalBackdrop');
+    if (backdrop) {
+        backdrop.remove();
+    }
+}
+
+function openModalTambah() {
+    document.getElementById('modal-title').innerText = 'Tambah Pengguna Baru';
+    document.getElementById('form-id').value = '';
+    document.getElementById('form-page').value = '';
+    document.getElementById('form-nama').value = '';
+    document.getElementById('form-username').value = '';
+    document.getElementById('form-role').value = 'bendahara';
+    
+    // Password required for new
+    const pwInput = document.getElementById('form-password');
+    pwInput.required = true;
+    pwInput.value = '';
+    document.getElementById('label-password').classList.add('required');
+    document.getElementById('hint-password').innerText = 'Wajib diisi untuk pengguna baru.';
+    
+    openModal();
+}
+
+function openModalEdit(data, page) {
+    document.getElementById('modal-title').innerText = 'Edit Pengguna';
+    document.getElementById('form-id').value = data.id;
+    document.getElementById('form-page').value = page;
+    document.getElementById('form-nama').value = data.nama_lengkap;
+    document.getElementById('form-username').value = data.username;
+    document.getElementById('form-role').value = data.role || 'bendahara';
+    
+    // Password optional for edit
+    const pwInput = document.getElementById('form-password');
+    pwInput.required = false;
+    pwInput.value = '';
+    document.getElementById('label-password').classList.remove('required');
+    document.getElementById('hint-password').innerText = 'Kosongkan jika tidak ingin mengubah password.';
+    
+    openModal();
+}
+function confirmDelete(id, nama) {
+    Swal.fire({
+        title: 'Hapus Pengguna?',
+        text: "Anda akan menghapus user: " + nama,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d63939',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = "{{ base_url }}/users/hapus/" + id;
+        }
+    });
+}
+</script>
+{% endblock %}

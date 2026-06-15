@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan Keuangan {{ bulan }}/{{ tahun }}</title>
+    <style>
+        /* Reset & Base */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman F4 */
+        .page-sheet {
+            width: 215mm;
+            min-height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- LAYOUT HEADER / KOP --- */
+        .kop-container {
+            position: relative;
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+        
+        .logo {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            max-width: 80px;
+            max-height: 80px;
+        }
+
+        .kop-text { 
+            text-align: center; 
+            width: 100%;
+            padding-left: 90px; padding-right: 10px;
+        }
+
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- JUDUL LAPORAN --- */
+        .judul-container { text-align: center; margin-bottom: 15px; margin-top: 10px; }
+        .judul-laporan { font-weight: bold; font-size: 12pt; text-decoration: underline; text-transform: uppercase; margin-bottom: 2px; }
+        .meta-info { font-size: 10pt; }
+
+        /* --- TABEL DATA --- */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10pt; }
+        th, td { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+        th { background-color: #f2f2f2; text-align: center; font-weight: bold; padding: 5px; }
+        
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-bold { font-weight: bold; }
+
+        /* --- TANDA TANGAN --- */
+        .ttd-container {
+            width: 100%; margin-top: 20px; display: table; page-break-inside: avoid;
+        }
+        .ttd-box { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 60px; }
+
+        /* --- TOMBOL UTILITY --- */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+        .btn-close { background: #6c757d; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            /* Reset padding container, biarkan @page menangani margin kertas asli */
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            /* Margin aman: Atas 10mm, Bawah 20mm, Kiri/Kanan 15mm */
+            @page { size: 215mm 330mm; margin: 10mm 15mm 20mm 15mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak Laporan (F4)</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn btn-close">Tutup</button>
+        <br><br>
+        <small>Preview Layout: Kertas F4.</small>
+    </div>
+
+    <div class="page-sheet">
+        <div class="kop-container">
+            {% if p.logo_path %}
+                <img src="{{ base_url }}/{{ p.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ p.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ p.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ p.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ p.nama_rt|default('RT. 02/RW. 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <div class="judul-container">
+            <div class="judul-laporan">LAPORAN KEUANGAN</div>
+            <div class="meta-info">
+                Kas: {{ nama_kas|upper }} &nbsp;|&nbsp; Periode: {{ bulan }}/{{ tahun }}
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 5%;">No</th>
+                    <th style="width: 15%;">Tanggal</th>
+                    <th>Uraian</th>
+                    <th style="width: 15%;">Debet (Rp)</th>
+                    <th style="width: 15%;">Kredit (Rp)</th>
+                    <th style="width: 15%;">Saldo (Rp)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="text-center">1</td>
+                    <td class="text-center">{{ (tahun ~ "-" ~ bulan ~ "-01")|date('d/m/Y') }}</td>
+                    <td><strong>Saldo Awal Periode</strong></td>
+                    
+                    {% if saldo_awal >= 0 %}
+                        <td class="text-right">{{ saldo_awal|number_format(0,',','.') }}</td>
+                        <td class="text-right">-</td>
+                    {% else %}
+                        <td class="text-right">-</td>
+                        <td class="text-right">{{ (saldo_awal * -1)|number_format(0,',','.') }}</td>
+                    {% endif %}
+                    
+                    <td class="text-right text-bold">{{ saldo_awal|number_format(0,',','.') }}</td>
+                </tr>
+
+                {% for row in laporan %}
+                <tr>
+                    <td class="text-center">{{ loop.index + 1 }}</td>
+                    <td class="text-center">{{ row.tanggal|date('d/m/Y') }}</td>
+                    <td>
+                        {{ row.keterangan }}
+                        {% if row.pihak_kedua %}
+                            <br><span style="font-size: 9pt; font-style: italic; color: #444;">({{ row.pihak_kedua }})</span>
+                        {% endif %}
+                    </td>
+                    
+                    <td class="text-right">
+                        {% if row.jenis == 'debit' %}
+                            {{ row.jumlah|number_format(0,',','.') }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+
+                    <td class="text-right">
+                        {% if row.jenis == 'kredit' %}
+                            {{ row.jumlah|number_format(0,',','.') }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+
+                    <td class="text-right">{{ row.saldo_akhir|number_format(0,',','.') }}</td>
+                </tr>
+                {% endfor %}
+
+                <!-- PINDAH TOTAL KE SINI (BODY) -->
+                <tr>
+                    <td colspan="5" class="text-right text-bold" style="padding: 6px; background-color: #f9f9f9;">SALDO AKHIR</td>
+                    <td class="text-right text-bold" style="padding: 6px; font-size: 11pt; background-color: #f9f9f9;">{{ saldo_akhir|number_format(0,',','.') }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        </table>
+
+        <!-- REKAPITULASI (Cetak) -->
+        <h4 style="margin: 20px 0 10px 0; text-decoration: underline;">Rekapitulasi Kategori</h4>
+        <table style="width: 100%; border: none;">
+            <tr>
+                <td style="width: 48%; vertical-align: top; border: none; padding: 0;">
+                    <table style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th colspan="2" style="background: #e6ffed;">PEMASUKAN</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set tot_in = 0 %}
+                            {% for p in pemasukan %}
+                            {% set tot_in = tot_in + p.total %}
+                            <tr>
+                                <td>{{ p.nama_kategori }}</td>
+                                <td class="text-right">{{ p.total|number_format(0,',','.') }}</td>
+                            </tr>
+                            {% endfor %}
+                            <tr style="background: #f0f0f0; font-weight: bold;">
+                                <td>TOTAL</td>
+                                <td class="text-right">{{ tot_in|number_format(0,',','.') }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </td>
+                <td style="width: 4%; border: none;"></td>
+                <td style="width: 48%; vertical-align: top; border: none; padding: 0;">
+                    <table style="width: 100%;">
+                         <thead>
+                            <tr>
+                                <th colspan="2" style="background: #ffe6e6;">PENGELUARAN</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set tot_out = 0 %}
+                            {% for p in pengeluaran %}
+                            {% set tot_out = tot_out + p.total %}
+                            <tr>
+                                <td>{{ p.nama_kategori }}</td>
+                                <td class="text-right">{{ p.total|number_format(0,',','.') }}</td>
+                            </tr>
+                            {% endfor %}
+                            <tr style="background: #f0f0f0; font-weight: bold;">
+                                <td>TOTAL</td>
+                                <td class="text-right">{{ tot_out|number_format(0,',','.') }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <div class="ttd-container">
+            <div class="ttd-box">
+                <p>Mengetahui,<br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p class="text-bold"><u>({{ p.nama_ketua_rt|default('....................') }})</u></p>
+            </div>
+            <div class="ttd-box">
+                {% if id_kas == 2 %}
+                    <p>{{ p.kota_saja|default('Semarang') }}, {{ "now"|date("Y-m-d")|tanggal_indo }}<br>Seksi Keamanan</p>
+                    <div class="ttd-space"></div>
+                    <p class="text-bold"><u>({{ nama_keamanan|default('....................') }})</u></p>
+                {% else %}
+                    <p>{{ p.kota_saja|default('Semarang') }}, {{ "now"|date("Y-m-d")|tanggal_indo }}<br>Bendahara RT</p>
+                    <div class="ttd-space"></div>
+                    <p class="text-bold"><u>({{ p.nama_bendahara|default('....................') }})</u></p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan Tunggakan</title>
+    {% import "macros/honorific.twig" as h %}
+    <style>
+        /* Reset & Base */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman F4 */
+        .page-sheet {
+            width: 215mm;
+            min-height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- STICKY BUTTON HEADER --- */
+        .no-print { 
+            text-align: center; 
+            padding: 10px; 
+            background: #333; 
+            color: white; 
+            position: sticky; 
+            top: 0; 
+            z-index: 100; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            font-family: Arial, sans-serif; /* Override Font for UI */
+        }
+        
+        .btn { 
+            padding: 8px 15px; 
+            background: #206bc4; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            text-decoration: none;
+            display: inline-block;
+            margin: 0 5px;
+            font-size: 14px;
+        }
+        .btn-green { background: #2fb344; }
+        .btn-grey { background: #666; }
+        .btn:hover { opacity: 0.9; }
+
+        /* --- KOP SURAT (Konsisten) --- */
+        .kop-container {
+            position: relative;
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+        
+        .logo {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            max-width: 80px;
+            max-height: 80px;
+        }
+
+        .kop-text { 
+            text-align: center; 
+            width: 100%;
+            padding-left: 90px; padding-right: 10px;
+        }
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- JUDUL & INFO --- */
+        .judul-container { text-align: center; margin-bottom: 20px; }
+        .judul-laporan {
+            font-weight: bold; font-size: 12pt;
+            text-decoration: underline; text-transform: uppercase;
+        }
+        .meta-info { font-size: 10pt; margin-top: 5px; }
+
+        /* --- TABEL DATA --- */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10pt; }
+        th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; }
+        th { background-color: #f2f2f2; text-align: center; font-weight: bold; }
+        
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-bold { font-weight: bold; }
+
+        /* --- TANDA TANGAN --- */
+        .ttd-container {
+            width: 100%; margin-top: 30px; display: table; page-break-inside: avoid;
+        }
+        .ttd-box { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 60px; }
+
+        /* --- Main Container Padding for Screen --- */
+        .content-wrapper { padding: 20px; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            .content-wrapper { padding: 0; }
+            /* Reset padding container, biarkan @page menangani margin kertas asli */
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            /* Margin aman: Atas 10mm, Bawah 20mm, Kiri/Kanan 15mm */
+            @page { size: 215mm 330mm; margin: 10mm 15mm 20mm 15mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { if(window.history.length > 1) { window.history.back(); } else { window.close(); }; }" class="btn btn-grey">Tutup</button>
+    </div>
+
+    <div class="content-wrapper">
+
+    <div class="page-sheet">
+        <div class="kop-container">
+            {% if p.logo_path %}
+                <img src="{{ base_url }}/{{ p.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ p.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ p.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ p.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ p.nama_rt|default('RT. 02/RW. 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <div class="judul-container">
+            <div class="judul-laporan">REKAPITULASI TUNGGAKAN IURAN</div>
+            <div class="meta-info">Per Tanggal: {{ "now"|date("Y-m-d") | tanggal_indo }}</div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 5%;">No</th>
+                    <th>Nama Warga</th>
+                    <th style="width: 10%;">No. Rumah</th>
+                    <th style="width: 45%;">Keterangan Tunggakan</th>
+                    <th style="width: 15%;">Total (Rp)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set grand_total = 0 %}
+                {% for row in list_tunggakan %}
+                    {% set grand_total = grand_total + row.total_tagihan %}
+                    <tr>
+                        <td class="text-center">{{ loop.index }}</td>
+                        <td>
+                            <strong>{{ h.sapaan(row.jenis_kelamin, row.status_perkawinan) }}{{ row.nama_warga }}</strong>
+                        </td>
+                        <td class="text-center">{{ row.nomor_rumah|default('-') }}</td>
+                        <td>
+                            {% if row.jumlah_bulan > 0 %}
+                                <strong>{{ row.jumlah_bulan }} Bulan</strong>
+                                <br><small>{{ row.rincian_bulan }}</small>
+                            {% endif %}
+                            {% if row.list_khusus %}
+                                {% if row.jumlah_bulan > 0 %}<br>{% endif %}
+                                <strong>Iuran Khusus:</strong> <small>{{ row.list_khusus }}</small>
+                            {% endif %}
+                        </td>
+                        <td class="text-right text-bold">{{ row.total_tagihan|number_format(0,',','.') }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-center">Tidak ada data tunggakan.</td></tr>
+                {% endfor %}
+                
+                <!-- TOTAL DI PINDAH KE SINI AGAR TIDAK MUNCUL DI TIAP HALAMAN -->
+                <tr>
+                    <td colspan="4" class="text-right text-bold" style="background-color: #f9f9f9;">TOTAL KESELURUHAN</td>
+                    <td class="text-right text-bold" style="background-color: #f9f9f9;">{{ grand_total|number_format(0,',','.') }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="ttd-container">
+            <div class="ttd-box">
+                <p>Mengetahui,<br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p class="text-bold"><u>({{ p.nama_ketua_rt|default('....................') }})</u></p>
+            </div>
+            <div class="ttd-box">
+                <p>{{ p.kota_saja|default('Semarang') }}, {{ "now"|date("Y-m-d")|tanggal_indo }}<br>Bendahara RT</p>
+                <div class="ttd-space"></div>
+                <p class="text-bold"><u>({{ p.nama_bendahara|default('....................') }})</u></p>
+            </div>
+        </div>
+    </div>
+
+    </div>
+</body>
+</html>

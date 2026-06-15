@@ -1,0 +1,101 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Laporan</div>
+        <h2 class="page-title">Rekap Total Iuran Tahun {{ tahun }}</h2>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+        <form action="{{ base_url }}/iuran/rekap-total" method="GET" class="d-flex gap-2">
+            <input type="number" name="tahun" class="form-control" value="{{ tahun }}" style="width: 100px;">
+            <button type="submit" class="btn btn-white">Lihat</button>
+            <button type="button" class="btn btn-primary" onclick="window.print();">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                Cetak
+            </button>
+            <a href="{{ base_url }}/iuran/rekap?tahun={{ tahun }}" class="btn btn-secondary">Kembali</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-sm table-vcenter" style="font-size: 11px;">
+                    <thead>
+                        <tr class="text-center bg-light">
+                            <th rowspan="2" class="align-middle">No</th>
+                            <th rowspan="2" class="align-middle" style="min-width: 80px;">Nama Warga</th>
+                            <th rowspan="2" class="align-middle">No</th>
+                            <th colspan="12">Bulan</th>
+                        </tr>
+                        <tr class="text-center bg-light">
+                            {% for i in 1..12 %}
+                                <th>{{ bulan_list[i] }}</th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for warga in list_warga %}
+                        <tr>
+                            <td class="text-center">{{ loop.index }}</td>
+                            <td>{{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</td>
+                            <td class="text-center">{{ warga.no_rumah }}</td>
+                            
+                            {% for i in 1..12 %}
+                                {% set cell = matrix[warga.id][i] %}
+                                <td class="text-center p-1">
+                                    {# LOGIC TAMPILAN:
+                                       1. Jika ada Uang Masuk (Cash In) di bulan ini -> Tampilkan Nominal
+                                       2. Jika tidak ada uang masuk, tapi bulan ini SUDAH DIBAYAR (di bulan lain) -> Tampilkan Tanggal Bayar
+                                       3. Jika belum bayar -> Kosong
+                                    #}
+                                    
+                                    {% if cell.cash_in > 0 %}
+                                        <span class="fw-bold text-dark">{{ cell.cash_in|number_format(0,',','.') }}</span>
+                                    {% elseif cell.is_paid %}
+                                        <span class="text-muted fst-italic" style="font-size: 10px;">{{ cell.paid_date }}</span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-dark text-white fw-bold">
+                            <td colspan="3" class="text-end">TOTAL PER BULAN</td>
+                            {% for i in 1..12 %}
+                                <td class="text-center" style="font-size: 10px;">
+                                    {{ total_per_bulan[i]|number_format(0,',','.') }}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+  </div>
+</div>
+
+<style>
+@media print {
+    .page-header, .d-print-none { display: none !important; }
+    .page-body { padding: 0; margin: 0; }
+    .card { border: none; shadow: none; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { border: 1px solid #000 !important; padding: 4px !important; font-size: 10px !important; }
+    body { font-size: 10px; -webkit-print-color-adjust: exact; }
+    .bg-dark { background-color: #333 !important; color: #fff !important; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <h2 class="page-title">{{ title }}</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-cards justify-content-center">
+      <div class="col-lg-8">
+        
+        <form action="{{ action_url }}" method="POST" class="card" enctype="multipart/form-data">
+          {{ csrf_field | raw }}
+          <div class="card-body">
+            
+            {% if not edit %} <div class="mb-4 p-3 bg-azure-lt rounded border border-azure">
+                <label class="form-label text-azure fw-bold">🚀 Isi Cepat dengan Template</label>
+                <div class="row g-2">
+                    <div class="col">
+                        <select id="pilihTemplate" class="form-select">
+                            <option value="">-- Pilih Template Transaksi --</option>
+                            {% for t in template_list %}
+                                <option value="{{ t.id }}" 
+                                    data-uraian="{{ t.uraian }}"
+                                    data-pihak="{{ t.pihak_kedua }}"
+                                    data-kategori="{{ t.id_kategori }}"
+                                    data-jenis="{{ t.jenis }}"
+                                    data-jumlah="{{ t.jumlah }}">
+                                    {{ t.uraian }} (Rp {{ t.jumlah|number_format(0,',','.') }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <small class="form-hint">Pilih salah satu untuk mengisi formulir di bawah secara otomatis.</small>
+            </div>
+            <div class="hr-text">Formulir Transaksi</div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label class="form-label required">Tanggal Transaksi</label>
+              <input type="date" class="form-control" name="tanggal" value="{{ transaksi.tanggal|default('now'|date('Y-m-d')) }}" required>
+            </div>
+
+            <div class="row">
+              {% if user.user_role == 'keamanan' %}
+              <input type="hidden" name="id_kas" value="2">
+              <div class="col-md-12">
+                <div class="mb-3">
+                  <label class="form-label required">Kategori</label>
+                  <select class="form-select" name="id_kategori" id="select-kategori" required>
+                    <option value="">-- Pilih Kategori --</option>
+                    {% for kat in kategori_list %}
+                      <option value="{{ kat.id }}" data-jenis="{{ kat.jenis_kategori }}" {{ transaksi.id_kategori == kat.id ? 'selected' : '' }}>
+                        {{ kat.nama_kategori }} ({{ kat.jenis_kategori|capitalize }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              {% else %}
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label class="form-label required">Sumber Kas</label>
+                  <select class="form-select" name="id_kas" required>
+                    {% for kas in kas_list %}
+                      <option value="{{ kas.id }}" {{ transaksi.id_kas == kas.id ? 'selected' : '' }}>
+                        {{ kas.nama_kas }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label class="form-label required">Kategori</label>
+                  <select class="form-select" name="id_kategori" id="select-kategori" required>
+                    <option value="">-- Pilih Kategori --</option>
+                    {% for kat in kategori_list %}
+                      <option value="{{ kat.id }}" data-jenis="{{ kat.jenis_kategori }}" {{ transaksi.id_kategori == kat.id ? 'selected' : '' }}>
+                        {{ kat.nama_kategori }} ({{ kat.jenis_kategori|capitalize }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label required">Jenis Arus Kas</label>
+                <select class="form-select" name="jenis" id="select-jenis" required>
+                    <option value="debit" {{ transaksi.jenis == 'debit' ? 'selected' : '' }}>Pemasukan (Debit)</option>
+                    <option value="kredit" {{ transaksi.jenis == 'kredit' ? 'selected' : '' }}>Pengeluaran (Kredit)</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label required">Nominal (Rp)</label>
+              <div class="input-group">
+                <span class="input-group-text">Rp</span>
+                <input type="number" class="form-control font-monospace" name="jumlah" id="input-jumlah" placeholder="0" value="{{ transaksi.jumlah }}" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label required">Keterangan / Uraian</label>
+              <textarea class="form-control" name="keterangan" id="input-keterangan" rows="2" placeholder="Contoh: Pembelian alat kebersihan..." required>{{ transaksi.keterangan }}</textarea>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Pihak Kedua (Opsional)</label>
+              <input type="text" class="form-control" name="pihak_kedua" id="input-pihak" placeholder="Nama Toko / Orang / Penerima" value="{{ transaksi.pihak_kedua }}">
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Upload Bukti / Nota (Opsional)</label>
+                <input type="file" name="bukti" class="form-control">
+                <small class="form-hint">Format: JPG, PNG, PDF. Maks 2MB.</small>
+            </div>
+
+          </div>
+          
+          <div class="card-footer text-end">
+            <a href="{{ base_url }}/transaksi" class="btn btn-link link-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+                Simpan Transaksi
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // 1. LOGIKA PILIH TEMPLATE
+    const templateSelect = document.getElementById('pilihTemplate');
+    
+    if (templateSelect) {
+        templateSelect.addEventListener('change', function() {
+            const opt = this.options[this.selectedIndex];
+            if (opt.value) {
+                // Ambil data dari atribut data-*
+                const uraian = opt.getAttribute('data-uraian');
+                const pihak = opt.getAttribute('data-pihak');
+                const idKategori = opt.getAttribute('data-kategori');
+                const jenis = opt.getAttribute('data-jenis');
+                const jumlah = opt.getAttribute('data-jumlah');
+
+                // Isi ke Form
+                document.getElementById('input-keterangan').value = uraian;
+                document.getElementById('input-pihak').value = pihak;
+                document.getElementById('input-jumlah').value = jumlah;
+                
+                // Set Dropdown Kategori
+                document.getElementById('select-kategori').value = idKategori;
+                
+                // Set Dropdown Jenis
+                document.getElementById('select-jenis').value = jenis;
+            }
+        });
+    }
+
+    // 2. LOGIKA AUTO JENIS BERDASARKAN KATEGORI
+    const katSelect = document.getElementById('select-kategori');
+    const jenisSelect = document.getElementById('select-jenis');
+
+    if (katSelect && jenisSelect) {
+        katSelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            const jenis = selectedOption.getAttribute('data-jenis'); // Ambil data-jenis dari option kategori
+            
+            if (jenis) {
+                jenisSelect.value = jenis;
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

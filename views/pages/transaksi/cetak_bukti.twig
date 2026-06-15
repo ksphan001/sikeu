@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kuitansi #{{ t.id }}</title>
+    <style>
+        body { font-family: 'Helvetica', sans-serif; font-size: 14px; color: #333; margin: 0; padding: 20px; background: #ccc; }
+        .kuitansi { width: 210mm; /* A4 Width, or set to 160mm for roughly A5 */ height: auto; background: #fff; padding: 20px; margin: 0 auto; border: 1px solid #999; position: relative; box-sizing: border-box; }
+        .header { border-bottom: 2px double #333; padding-bottom: 10px; margin-bottom: 20px; display: flex; align-items: center; }
+        .logo { width: 60px; height: auto; margin-right: 15px; }
+        .instansi { flex-grow: 1; text-align: center; }
+        .instansi h2 { margin: 0; font-size: 18px; text-transform: uppercase; }
+        .instansi p { margin: 2px 0; font-size: 12px; }
+        
+        .title { text-align: center; font-weight: bold; text-decoration: underline; font-size: 16px; margin: 20px 0; }
+        .nomor { text-align: center; margin-top: -15px; margin-bottom: 20px; font-size: 12px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 8px; vertical-align: top; }
+        .label { width: 130px; font-weight: bold; }
+        .titik { width: 10px; }
+        .isi { border-bottom: 1px dotted #999; background-color: #fcfcfc; }
+        .terbilang { font-style: italic; font-weight: bold; background: #eee; padding: 5px 10px; border-radius: 4px; border: 1px solid #ddd; }
+        
+        .footer { margin-top: 40px; display: flex; justify-content: space-between; }
+        .ttd { text-align: center; width: 200px; }
+        .ttd-space { height: 70px; }
+
+        @media print {
+            body { background: none; margin: 0; padding: 0; }
+            .kuitansi { border: none; width: 100%; margin: 0; box-shadow: none; }
+            .no-print { display: none; }
+            /* Paksa background color (untuk kotak terbilang) tercetak */
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div style="text-align:center; margin-bottom:15px;" class="no-print">
+        <button onclick="window.print()" style="padding:10px 20px; font-size:16px; cursor:pointer;">🖨️ Cetak Kuitansi</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" style="padding:10px 20px; font-size:16px; cursor:pointer;">Tutup</button>
+    </div>
+
+    <div class="kuitansi">
+        <div class="header">
+            {% if p.logo_path %}
+                <img src="{{ base_url }}/{{ p.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            <div class="instansi">
+                <h2>{{ p.nama_rt }}</h2>
+                <p>Kel. {{ p.kelurahan }}, Kec. {{ p.kecamatan }}, {{ p.kota }}</p>
+                <p><em>Bukti Pembayaran Sah</em></p>
+            </div>
+        </div>
+
+        <div class="title">BUKTI {{ t.jenis == 'debit' ? 'PEMASUKAN' : 'PENGELUARAN' }} KAS</div>
+        <div class="nomor">No. Transaksi: #{{ t.id }}/{{ t.tanggal|date('Y') }}</div>
+
+        <table>
+            <tr>
+                <td class="label">Telah Terima Dari</td>
+                <td class="titik">:</td>
+                <td class="isi">
+                    {% if t.jenis == 'debit' %}
+                        {{ t.pihak_kedua ?: 'Warga / Donatur' }}
+                    {% else %}
+                        Bendahara {{ p.nama_rt }}
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td class="label">Uang Sejumlah</td>
+                <td class="titik">:</td>
+                <td class="terbilang">{{ terbilang(t.jumlah) }}</td>
+            </tr>
+            <tr>
+                <td class="label">Untuk Pembayaran</td>
+                <td class="titik">:</td>
+                <td class="isi">{{ t.keterangan }}</td>
+            </tr>
+            <tr>
+                <td class="label">Nominal</td>
+                <td class="titik">:</td>
+                <td class="isi" style="font-weight:bold; font-size:16px;">Rp {{ t.jumlah|number_format(0,',','.') }}</td>
+            </tr>
+        </table>
+
+        <div class="footer">
+            <div class="ttd">
+                </div>
+            <div class="ttd">
+                <p>{{ p.kota_saja }}, {{ t.tanggal|date('d F Y') }}</p>
+                <p>
+                    {% if t.jenis == 'debit' %}
+                        Penerima (Bendahara),
+                    {% else %}
+                        Penerima,
+                    {% endif %}
+                </p>
+                <div class="ttd-space"></div>
+                <p style="text-decoration: underline; font-weight: bold;">
+                    {% if t.jenis == 'debit' %}
+                        {{ p.nama_bendahara }}
+                    {% else %}
+                        {{ t.pihak_kedua ?: '.........................' }}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cetak Rekonsiliasi Kas</title>
+    <style>
+        @page {
+            margin: 0;
+            size: 58mm auto; /* Thermal paper size */
+        }
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Monospace for receipts */
+            width: 58mm;
+            margin: 0;
+            padding: 5px;
+            font-size: 10pt;
+            color: #000;
+            background: #fff;
+        }
+        .text-center { text-align: center; }
+        .text-end { text-align: right; }
+        .fw-bold { font-weight: bold; }
+        .mb-1 { margin-bottom: 2px; }
+        .mb-2 { margin-bottom: 5px; }
+        
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 5px 0;
+        }
+        .double-divider {
+            border-top: 3px double #000;
+            margin: 5px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        td {
+            vertical-align: top;
+            padding: 1px 0;
+        }
+        
+        .status-box {
+            border: 1px solid #000;
+            padding: 5px;
+            margin: 5px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Utility for 58mm layout */
+        .row {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        @media print {
+            body { width: 100%; } 
+            .no-print { display: none; }
+            .btn-print { display: none; } /* Hide new buttons in print */
+        }
+        
+        .btn-print {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: #000;
+            color: #fff;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 5px;
+            cursor: pointer;
+            font-family: sans-serif; /* Setup nice font for button */
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="btn-print" onclick="window.print()">🖨️ CETAK (DEFAULT)</div>
+
+
+    <!-- Include ESC/POS Builder -->
+    {% include 'partials/escpos_js.twig' %}
+
+    <script>
+        function printBluetooth() {
+            var builder = new EscPosBuilder();
+            builder.init();
+            builder.font('A');
+            builder.bold(true); // Enable bold globally
+            builder.doubleStrike(true);
+
+            builder.align('center');
+            builder.textLine('REKONSILIASI KAS');
+            builder.textLine('{{ tgl_cetak }}');
+            builder.line('-');
+            
+            builder.align('left');
+            builder.textLine('RINGKASAN:');
+            builder.textTwoCol('Saldo Sistem', '{{ total_sistem|number_format(0,",",".") }}');
+            builder.textTwoCol('Total Aset (Fisik)', '{{ (total_bank + total_fisik)|number_format(0,",",".") }}');
+            
+            builder.line('-');
+             
+            // Status Selisih
+            builder.align('center');
+            {% set total_aset_calc = total_bank + total_fisik %}
+            {% set selisih_calc = total_aset_calc - total_sistem %}
+            {% if selisih_calc == 0 %}
+            builder.textLine('BALANCE / COCOK');
+            {% elseif selisih_calc > 0 %}
+            builder.textLine('SURPLUS (LEBIH)');
+            builder.textLine('+ {{ selisih_calc|number_format(0,",",".") }}');
+            {% else %}
+            builder.textLine('SELISIH (KURANG)');
+            builder.textLine('{{ selisih_calc|number_format(0,",",".") }}');
+            {% endif %}
+            
+            builder.line('-');
+
+            // Detail Bank
+            builder.align('left');
+            builder.textLine('DETAIL BANK:');
+            {% if detail_bank|length > 0 %}
+                {% for bank in detail_bank %}
+                builder.textLine('{{ bank.nama }}');
+                builder.textTwoCol('  Nominal', '{{ bank.nominal|number_format(0,",",".") }}');
+                {% if bank.rek %}
+                builder.textLine('  {{ bank.rek }}');
+                {% endif %}
+                {% endfor %}
+                builder.line('-');
+                builder.textTwoCol('Total Bank', '{{ total_bank|number_format(0,",",".") }}');
+            {% else %}
+                builder.textLine('- Tidak ada data bank -');
+            {% endif %}
+            
+            builder.line('-');
+
+            // Detail Cash
+            builder.align('left');
+            builder.textLine('DETAIL TUNAI:');
+            
+            {% for nominal, qty in detail_cash %}
+                {% if nominal != 'coin' and qty > 0 %}
+                builder.textTwoCol('{{ nominal|number_format(0,",",".") }} x {{ qty }}', '{{ (nominal * qty)|number_format(0,",",".") }}');
+                {% endif %}
+            {% endfor %}
+            
+            {% if detail_cash.coin and detail_cash.coin > 0 %}
+            builder.textTwoCol('Logam/Koin', '{{ detail_cash.coin|number_format(0,",",".") }}');
+            {% endif %}
+            
+            builder.line('-');
+            builder.textTwoCol('Total Tunai', '{{ total_fisik|number_format(0,",",".") }}');
+            
+            builder.line('-');
+            builder.cut();
+            builder.print();
+        }
+
+        // Auto Print Logic
+        document.addEventListener("DOMContentLoaded", function() {
+            // Read from server-side config
+            const printerType = "{{ p.mode_driver_printer|default('usb') }}";
+            
+            if (printerType === 'bluetooth') {
+                // Beri sedikit delay agar library siap (meski sync, preventif)
+                setTimeout(printBluetooth, 500); 
+            } else {
+                // USB / Default: Print Preview Browser
+                setTimeout(() => window.print(), 500);
+            }
+        });
+    </script>
+
+    <div class="text-center fw-bold mb-1">REKONSILIASI KAS</div>
+    <div class="text-center small mb-2">{{ tgl_cetak }}</div>
+    
+    
+    <div class="divider"></div>
+    
+    <!-- RINGKASAN UTAMA -->
+    {% set total_aset = total_bank + total_fisik %}
+    
+    <div class="mb-1 fw-bold">RINGKASAN:</div>
+    <table>
+        <tr>
+            <td>Saldo Sistem</td>
+            <td class="text-end">{{ total_sistem|number_format(0,',','.') }}</td>
+        </tr>
+        <tr>
+            <td>Total Aset (Fisik)</td>
+            <td class="text-end">{{ total_aset|number_format(0,',','.') }}</td>
+        </tr>
+    </table>
+
+    <div class="divider"></div>
+    
+    <!-- STATUS SELISIH -->
+    {% set selisih = total_aset - total_sistem %}
+    {% if selisih == 0 %}
+        <div class="status-box">BALANCE / COCOK</div>
+    {% elseif selisih > 0 %}
+        <div class="status-box">SURPLUS (LEBIH)</div>
+        <div class="text-center fw-bold">+ {{ selisih|number_format(0,',','.') }}</div>
+    {% else %}
+        <div class="status-box">SELISIH (KURANG)</div>
+        <div class="text-center fw-bold">{{ selisih|number_format(0,',','.') }}</div>
+    {% endif %}
+
+    <div class="divider"></div>
+
+    <!-- DETAIL BANK -->
+    <div class="mb-1 fw-bold">DETAIL BANK:</div>
+    {% if detail_bank|length > 0 %}
+        <table>
+            {% for bank in detail_bank %}
+                <tr>
+                    <td>
+                        {{ bank.nama }}
+                        {% if bank.rek %}<br><small>{{ bank.rek }}</small>{% endif %}
+                    </td>
+                    <td class="text-end">{{ bank.nominal|number_format(0,',','.') }}</td>
+                </tr>
+            {% endfor %}
+            <tr>
+                <td class="fw-bold divider" colspan="2"></td>
+            </tr>
+            <tr>
+                <td class="fw-bold">Total Bank</td>
+                <td class="text-end fw-bold">{{ total_bank|number_format(0,',','.') }}</td>
+            </tr>
+        </table>
+    {% else %}
+        <div class="text-center small">- Tidak ada data bank -</div>
+    {% endif %}
+
+    <div class="divider"></div>
+
+    <!-- DETAIL CASH -->
+     <div class="mb-1 fw-bold">DETAIL TUNAI:</div>
+     <table>
+        {% for nominal, qty in detail_cash %}
+            {% if nominal != 'coin' and qty > 0 %}
+            <tr>
+                <td>{{ nominal|number_format(0,',','.') }} x {{ qty }}</td>
+                <td class="text-end">{{ (nominal * qty)|number_format(0,',','.') }}</td>
+            </tr>
+            {% endif %}
+        {% endfor %}
+        
+        {% if detail_cash.coin and detail_cash.coin > 0 %}
+             <tr>
+                <td>Logam/Koin</td>
+                <td class="text-end">{{ detail_cash.coin|number_format(0,',','.') }}</td>
+            </tr>
+        {% endif %}
+         <tr>
+            <td class="fw-bold divider" colspan="2"></td>
+        </tr>
+        <tr>
+            <td class="fw-bold">Total Tunai</td>
+            <td class="text-end fw-bold">{{ total_fisik|number_format(0,',','.') }}</td>
+        </tr>
+     </table>
+
+     <div class="divider"></div>
+</body>
+</html>

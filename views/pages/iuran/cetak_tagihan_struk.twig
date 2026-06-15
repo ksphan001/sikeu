@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Struk Tagihan</title>
+    {% import "macros/honorific.twig" as h %}
+    <style>
+        @page {
+            margin: 0;
+            size: 58mm auto; /* Thermal paper size */
+        }
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Monospace for receipts */
+            width: 58mm;
+            margin: 0;
+            padding: 5px;
+            font-size: 10pt;
+            color: #000;
+            background: #fff;
+        }
+        .text-center { text-align: center; }
+        .text-end { text-align: right; }
+        .fw-bold { font-weight: bold; }
+        .mb-1 { margin-bottom: 2px; }
+        .mb-2 { margin-bottom: 5px; }
+        
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 5px 0;
+        }
+        .double-divider {
+            border-top: 3px double #000;
+            margin: 5px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        td {
+            vertical-align: top;
+            padding: 1px 0;
+        }
+        
+        /* Utility for 58mm layout */
+        .row {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        @media print {
+            body { width: 100%; } 
+            .no-print { display: none; }
+            .btn-print { display: none; } /* Hide new buttons in print */
+        }
+        
+        .btn-print {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: #000;
+            color: #fff;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 5px;
+            cursor: pointer;
+            font-family: sans-serif; /* Setup nice font for button */
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="btn-print" onclick="window.print()">🖨️ CETAK (DEFAULT)</div>
+    <div class="btn-print" style="background: #007bff;" onclick="printBluetooth()">📱 CETAK BLUETOOTH</div>
+    
+    <div class="no-print" style="background: #f8f9fa; border: 1px solid #dee2e6; padding: 10px; margin-bottom: 12px; font-family: sans-serif; border-radius: 4px;">
+        <label style="display: flex; align-items: center; cursor: pointer; font-size: 10pt; font-weight: bold; margin: 0; color: #333;">
+            <input type="checkbox" id="toggle-qr" style="margin-right: 8px; transform: scale(1.2);" {% if p.cetak_qr_tagihan == '1' %}checked{% endif %} onchange="toggleQRDisplay(this.checked)">
+            Tampilkan QR ID Warga di Struk
+        </label>
+    </div>
+
+    <!-- Include ESC/POS Builder -->
+    {% include 'partials/escpos_js.twig' %}
+
+    <script>
+        function toggleQRDisplay(show) {
+            const qrContainer = document.getElementById('qr-container');
+            if (qrContainer) {
+                qrContainer.style.display = show ? 'block' : 'none';
+            }
+        }
+
+        function printBluetooth() {
+            var builder = new EscPosBuilder();
+            builder.init();
+            builder.font('A');
+            builder.bold(true); // Enable bold globally
+            builder.doubleStrike(true);
+
+            builder.align('center');
+            builder.textLine('TAGIHAN IURAN');
+            builder.textLine('{{ p.nama_rt }}');
+            builder.textLine('{{ now }}');
+            builder.line('-');
+            
+            builder.align('left');
+            builder.textLine('Kpd Yth:');
+            builder.textLine('{{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}');
+            builder.textLine('No. {{ warga.no_rumah }}');
+            builder.line('-');
+            
+            // Iuran Bulanan
+            {% if list_bulanan %}
+            builder.textLine('IURAN WAJIB ({{ tahun }})');
+            builder.textLine('{{ list_bulanan|join(", ") }}');
+            builder.textTwoCol('Subtotal:', '{{ total_bulanan|number_format(0,",",".") }}');
+            {% endif %}
+
+            // Iuran Khusus
+            {% if list_khusus %}
+            if (builder.buffer.length > 0) builder.feed(1);
+            builder.textLine('IURAN KHUSUS:');
+            {% for prog in list_khusus %}
+            builder.textTwoCol('{{ prog.nama_program }}', '{{ prog.nominal_per_warga|number_format(0,",",".") }}');
+            {% endfor %}
+            {% endif %}
+
+            // Denda Jaga
+            {% if list_denda %}
+            if (builder.buffer.length > 0) builder.feed(1);
+            builder.textLine('DENDA JAGA:');
+            {% for d in list_denda %}
+            builder.textTwoCol('{{ d.bulan }} Mangkir {{ d.count }}x', '{{ d.nominal|number_format(0,",",".") }}');
+            {% endfor %}
+            {% endif %}
+
+            builder.line('-');
+            
+            builder.align('right');
+            builder.size(2, 1);
+            builder.textLine('TOTAL: Rp {{ grand_total|number_format(0,",",".") }}');
+            builder.size(1, 1);
+            
+            builder.line('-');
+
+            const showQR = document.getElementById('toggle-qr').checked;
+            if (showQR) {
+                builder.align('center');
+                builder.textLine('ID WARGA');
+                builder.qrcode('{{ warga.id }}');
+                builder.feed(1);
+                builder.line('-');
+            }
+            
+            builder.align('center');
+            builder.textLine('*** TERIMA KASIH ***');
+            builder.textLine('Mohon segera melunasi iuran.');
+            builder.print();
+        }
+    </script>
+
+    <div class="text-center fw-bold mb-1">TAGIHAN IURAN</div>
+    <div class="text-center small mb-2">{{ p.nama_rt }}</div>
+    <div class="text-center small mb-2">{{ now }}</div>
+
+    <div class="divider"></div>
+
+    <!-- INFO WARGA -->
+    <div class="mb-2">
+        <div class="text-center">Kpd Yth:</div>
+        <div class="text-center fw-bold">{{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</div>
+        <div class="text-center">No. {{ warga.no_rumah }}</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- RINCIAN -->
+    <table style="margin-bottom: 10px;">
+        <!-- 1. IURAN BULANAN -->
+        {% if list_bulanan %}
+            <tr>
+                <td colspan="2" class="fw-bold">IURAN WAJIB ({{ tahun }})</td>
+            </tr>
+            <tr>
+                <td style="font-size: 9pt;">{{ list_bulanan|join(', ') }}</td>
+                <td class="text-end" style="white-space: nowrap;">{{ total_bulanan|number_format(0,',','.') }}</td>
+            </tr>
+        {% endif %}
+
+        <!-- 2. IURAN KHUSUS -->
+        {% if list_khusus %}
+            {% if list_bulanan %}
+            <tr><td colspan="2" style="border-top: 1px dotted #ccc; padding-top: 5px; margin-top: 5px;"></td></tr>
+            {% endif %}
+            <tr>
+                <td colspan="2" class="fw-bold">IURAN KHUSUS</td>
+            </tr>
+            {% for prog in list_khusus %}
+            <tr>
+                <td style="font-size: 9pt;">{{ prog.nama_program }}</td>
+                <td class="text-end" style="white-space: nowrap;">{{ prog.nominal_per_warga|number_format(0,',','.') }}</td>
+            </tr>
+            {% endfor %}
+        {% endif %}
+
+            // 3. DENDA JAGA
+            {% if list_denda %}
+                {% if list_bulanan or list_khusus %}
+                <tr><td colspan="2" style="border-top: 1px dotted #ccc; padding-top: 5px; margin-top: 5px;"></td></tr>
+                {% endif %}
+                <tr>
+                    <td colspan="2" class="fw-bold">DENDA JAGA</td>
+                </tr>
+                {% for d in list_denda %}
+                <tr>
+                    <td style="font-size: 9pt;">{{ d.bulan }} Mangkir {{ d.count }}x</td>
+                    <td class="text-end" style="white-space: nowrap;">{{ d.nominal|number_format(0,',','.') }}</td>
+                </tr>
+                {% endfor %}
+            {% endif %}
+    </table>
+
+    <div class="divider"></div>
+
+    <!-- TOTAL -->
+    <table style="margin-top: 5px;">
+        <tr>
+            <td class="fw-bold">TOTAL TAGIHAN</td>
+            <td class="text-end fw-bold">Rp {{ grand_total|number_format(0,',','.') }}</td>
+        </tr>
+    </table>
+    
+    <div id="qr-container" style="{% if p.cetak_qr_tagihan == '1' %}display: block;{% else %}display: none;{% endif %}">
+        <div class="double-divider"></div>
+        <div class="text-center" style="margin: 10px 0;">
+            <div style="font-size: 8pt; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">ID WARGA</div>
+            <div style="padding: 5px; border: 1px solid #ddd; display: inline-block; background: #fff;">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ warga.id }}" style="width: 100px; height: 100px;" alt="QR Code">
+            </div>
+            <div style="font-size: 8pt; color: #555; margin-top: 3px; font-weight: bold;">ID: {{ warga.id }}</div>
+        </div>
+        <div class="double-divider"></div>
+    </div>
+    
+    <div class="text-center small" style="font-size: 8pt; margin-top: 10px;">
+        *** TERIMA KASIH ***<br>
+        Mohon segera lakukan pelunasan iuran.<br>
+        - Pengurus {{ p.nama_rt }} -
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Undangan Rapat</title>
+    {% import "macros/honorific.twig" as h %}
+    <style>
+        /* Reset & Base */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman F4 */
+        .page-sheet {
+            width: 215mm;
+            min-height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- LAYOUT HEADER / KOP --- */
+        .kop-container {
+            position: relative;
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); max-width: 80px; max-height: 80px; }
+
+        .kop-text { text-align: center; width: 100%; padding-left: 90px; padding-right: 10px; }
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* CONTENT */
+        .content { font-size: 12pt; line-height: 1.5; text-align: justify; }
+        .content p { margin-bottom: 10px; }
+        
+        .table-info { width: 100%; margin-left: 20px; margin-bottom: 15px; }
+        .table-info td { vertical-align: top; padding: 2px 0; }
+        .table-info td:first-child { width: 120px; }
+        .table-info td:nth-child(2) { width: 10px; }
+
+        /* SIGNATURES */
+        .ttd-container { width: 100%; margin-top: 50px; display: table; page-break-inside: avoid; }
+        .ttd-box { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 70px; }
+
+        /* UTILITY */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+        .btn-close { background: #6c757d; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            @page { size: 215mm 330mm; margin: 15mm 20mm 15mm 20mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak (F4)</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn btn-close">Tutup</button>
+        <br><br>
+        <small>Preview Layout: Kertas F4.</small>
+    </div>
+
+    <div class="page-sheet">
+        <!-- KOP -->
+        <div class="kop-container">
+            {% if s.logo_path %}
+                <img src="{{ base_url }}/{{ s.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ s.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ s.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ s.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ s.nama_rt|default('RUKUN TETANGGA 02 / RW 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <div class="content">
+            <p style="text-align: right;">{{ s.kota_saja }}, {{ "now"|date("d F Y")|tanggal_indo }}</p>
+            
+            <table style="width: 100%; margin-bottom: 20px;">
+                <tr>
+                    <td style="width: 80px;">Nomor</td>
+                    <td style="width: 10px;">:</td>
+                    <td>005/UND/RT02-VIII/{{ "now"|date("m/Y") }}</td>
+                </tr>
+                <tr>
+                    <td>Hal</td>
+                    <td>:</td>
+                    <td style="font-weight: bold;">UNDANGAN RAPAT</td>
+                </tr>
+            </table>
+
+            <p>Kepada Yth,<br>Bapak/Ibu/Sdr/i<br>
+            Warga {{ s.nama_rt|default('RUKUN TETANGGA 02 / RW 08')|upper }}<br>Di Tempat</p>
+
+            <p>Dengan hormat,</p>
+            <p>Sehubungan dengan akan diadakannya pertemuan rutin / musyawarah warga, maka kami mengundang Bapak/Ibu/Sdr/i untuk dapat hadir pada:</p>
+
+            <table class="table-info">
+                <tr>
+                    <td>Hari/Tanggal</td>
+                    <td>:</td>
+                    <td>{{ p.tanggal_pertemuan|tanggal_indo }}</td>
+                </tr>
+                <tr>
+                    <td>Waktu</td>
+                    <td>:</td>
+                    <td>{{ p.waktu_pertemuan|date('H:i') }} WIB - Selesai</td>
+                </tr>
+                <tr>
+                    <td>Tempat</td>
+                    <td>:</td>
+                    <td>
+                        {{ p.lokasi_tambahan }}
+                         {% if p.nama_warga %}
+                            (Rumah {{ h.sapaan(p.jenis_kelamin, p.status_perkawinan) }}{{ p.nama_warga }})
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>Agenda</td>
+                    <td>:</td>
+                    <td>{{ p.agenda }}</td>
+                </tr>
+                {% if p.notulensi %}
+                <tr>
+                    <td>Catatan</td>
+                    <td>:</td>
+                    <td>{{ p.notulensi }}</td>
+                </tr>
+                {% endif %}
+            </table>
+
+            <p>Mengingat pentingnya acara tersebut, kami sangat mengharapkan kehadiran Bapak/Ibu/Sdr/i tepat pada waktunya.</p>
+            <p>Demikian undangan ini kami sampaikan, atas perhatian dan kehadirannya kami ucapkan terima kasih.</p>
+        </div>
+
+        <!-- Tanda Tangan -->
+        <div class="ttd-container">
+            <div class="ttd-box">
+                <p>Mengetahui,<br>Sekretaris</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ s.nama_sekretaris|default('(..........................)') }})</u></strong></p>
+            </div>
+            <div class="ttd-box">
+                <p><br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ s.nama_ketua_rt|default('(..........................)') }})</u></strong></p>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

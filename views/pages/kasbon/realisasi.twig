@@ -1,0 +1,134 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Keuangan</div>
+        <h2 class="page-title">Realisasi Kasbon</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    <!-- Info Kasbon Awal -->
+    <div class="card mb-3 bg-muted-lt">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="text-muted">Nominal Awal</div>
+                    <div class="h3 mb-0">Rp {{ kasbon.nominal_diajukan | number_format(0,',','.') }}</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-muted">Penerima</div>
+                    <div class="font-weight-bold">{{ kasbon.nama_penerima }}</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-muted">Keperluan</div>
+                    <div>{{ kasbon.keperluan }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form action="{{ base_url }}/kasbon/process-realisasi/{{ kasbon.id }}" method="POST" enctype="multipart/form-data" class="card pb-5 mb-4">
+        {{ csrf_field | raw }}
+        <div class="card-body">
+            <h3 class="card-title">Input Realisasi Belanja</h3>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label required">Tanggal Realisasi (Belanja)</label>
+                        <input type="date" name="tanggal_realisasi" class="form-control" value="{{ 'now'|date('Y-m-d') }}" required>
+                        <small class="form-hint text-warning">Tanggal transaksi di laporan keuangan akan diubah mengikuti tanggal ini.</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label required">Nominal Terpakai (Total Belanja)</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="text" id="nominal_terpakai" name="nominal_terpakai" class="form-control font-weight-bold" required>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Feedback Perhitungan -->
+                <div class="col-md-12 mb-3">
+                    <div class="p-3 border rounded bg-white text-center" id="summary-box">
+                        Isi nominal terpakai untuk melihat perhitungan sisa.
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Upload Bukti / Nota</label>
+                        <input type="file" name="bukti" class="form-control">
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Keterangan Tambahan (Opsional)</label>
+                        <input type="text" name="keterangan_realisasi" class="form-control" placeholder="Catatan tambahan...">
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-end">
+            <a href="{{ base_url }}/kasbon" class="btn btn-link link-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary ms-auto">Simpan Realisasi</button>
+        </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const nominalAwal = {{ kasbon.nominal_diajukan }};
+    const summaryBox = document.getElementById('summary-box');
+
+    function updateCalculation(rawValue) {
+        let terpakai = parseFloat(rawValue); // Raw value from Cleave is just numbers and dots appropriately handling decimal? No, cleave raw value usually string.
+        
+        // Manual parsing because onValueChanged sometimes gives partials or raw string
+        // Safe approach: use the event's raw value which Cleave provides, usually unformatted
+        
+        if (isNaN(terpakai)) {
+            summaryBox.innerHTML = "Isi nominal terpakai...";
+            summaryBox.className = "p-3 border rounded bg-white text-center";
+            return;
+        }
+
+        let sisa = nominalAwal - terpakai;
+        let formattedSisa = Math.abs(sisa).toLocaleString('id-ID'); // Format lokal
+
+        if (sisa > 0) {
+            summaryBox.innerHTML = "<h3 class='text-success m-0'>Sisa Uang: Rp " + formattedSisa + "</h3><small>Harap kembalikan sisa uang fisik ke kas.</small>";
+            summaryBox.className = "p-3 border rounded bg-green-lt text-center";
+        } else if (sisa < 0) {
+            summaryBox.innerHTML = "<h3 class='text-danger m-0'>Kurang: Rp " + formattedSisa + "</h3><small>Ambil kekurangan uang dari kas.</small>";
+            summaryBox.className = "p-3 border rounded bg-red-lt text-center";
+        } else {
+             summaryBox.innerHTML = "<h3 class='text-secondary m-0'>Pas (Rp 0)</h3>";
+             summaryBox.className = "p-3 border rounded bg-secondary-lt text-center";
+        }
+    }
+
+    var cleave = new Cleave('#nominal_terpakai', {
+        numeral: true,
+        numeralThousandsGroupStyle: 'thousand',
+        delimiter: '.',
+        numeralDecimalMark: ',',
+        prefix: '',
+        onValueChanged: function (e) {
+            // e.target.rawValue is the unformatted value (e.g. "350000")
+            updateCalculation(e.target.rawValue);
+        }
+    });
+});
+</script>
+{% endblock %}

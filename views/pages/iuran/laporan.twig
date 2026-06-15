@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title }}</title>
+    <style>
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; margin: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #000; padding: 4px; text-align: center; vertical-align: middle; }
+        th { background-color: #f0f0f0; }
+        .text-left { text-align: left; }
+        .text-right { text-align: right; }
+        
+        /* Sticky Button Header */
+        .no-print { 
+            text-align: center; 
+            padding: 10px; 
+            background: #333; 
+            color: white; 
+            position: sticky; 
+            top: 0; 
+            z-index: 100; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .btn { 
+            padding: 8px 15px; 
+            background: #206bc4; 
+            color: white; 
+            border: none; 
+            cursor: pointer; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            text-decoration: none;
+            display: inline-block;
+            margin: 0 5px;
+        }
+        .btn-green { background: #2fb344; }
+        .btn-grey { background: #666; }
+        .btn:hover { opacity: 0.9; }
+
+        .nominal { font-weight: bold; }
+        .date { font-size: 10px; color: #555; display: block; }
+        .grand-total { background-color: #ddd; font-weight: bold; }
+        
+        /* Main Container padding for screen */
+        .content-wrapper { padding: 20px; }
+
+        @media print {
+            .no-print { display: none; }
+            .content-wrapper { padding: 0; }
+            @page { size: landscape; margin: 10mm; }
+            body { margin: 0; }
+        }
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .btn-text { display: none; }
+            .btn { padding: 10px 15px; font-size: 1.25rem; margin: 0 2px; }
+            h2 { font-size: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <a href="?tahun={{ tahun }}&export=excel" class="btn btn-green" title="Export Excel">📊 <span class="btn-text">Export Excel</span></a>
+        <button onclick="window.print()" class="btn" title="Cetak">🖨️ <span class="btn-text">Cetak</span></button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn btn-grey" title="Tutup">✖ <span class="btn-text">Tutup</span></button>
+    </div>
+
+    <div class="content-wrapper">
+
+    <h2 style="text-align: center; margin: 0;">LAPORAN IURAN WARGA TAHUN {{ tahun }}</h2>
+    <p style="text-align: center; margin: 5px 0 15px 0;">Wajib Iuran Only</p>
+
+    <table>
+        <thead>
+            <tr>
+                <th rowspan="2" width="30">No</th>
+                <th rowspan="2">Nama Warga</th>
+                <th colspan="24">Bulan</th>
+            </tr>
+            <tr>
+                {% for i in 1..12 %}
+                    <th colspan="2">{{ bulan_list[i] }}</th>
+                {% endfor %}
+            </tr>
+            <tr style="font-size: 10px; background-color: #eee;">
+                <th></th> <th></th>
+                {% for i in 1..12 %}
+                    <th style="min-width: 50px;">Tgl</th>
+                    <th style="min-width: 70px;">Nominal</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in list_warga %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td class="text-left">{{ row.nama_warga }}</td>
+                    
+                    {% for i in 1..12 %}
+                        {% set bayar = data_iuran[row.id][i] ?? null %}
+                        
+                        <!-- Kolom Tanggal -->
+                        <td>
+                            {% if bayar %}
+                                {{ bayar.tanggal_bayar|date('d/m') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+
+                        <!-- Kolom Nominal -->
+                        <td class="text-right">
+                            {% if bayar %}
+                                {% if bayar.display_text %}
+                                    {{ bayar.display_text }}
+                                {% elseif bayar.display_nominal > 0 %}
+                                    <span class="nominal">{{ bayar.display_nominal }}</span>
+                                {% else %}
+                                    <span class="nominal">{{ bayar.jumlah_bayar }}</span>
+                                {% endif %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr class="grand-total">
+                <td colspan="2">TOTAL</td>
+                {% for i in 1..12 %}
+                    <td></td> <!-- Kosong utk kolom Tanggal -->
+                    <td class="text-right">
+                        {{ total_per_bulan[i]|number_format(0,',','') }} <!-- Format angka tanpa ribuan utk excel jika perlu -->
+                    </td>
+                {% endfor %}
+            </tr>
+        </tfoot>
+    </table>
+
+    </div>
+</body>
+</html>

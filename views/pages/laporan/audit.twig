@@ -1,0 +1,264 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-xl-auto">
+        <div class="page-pretitle">Laporan Keuangan</div>
+        <h2 class="page-title">{{ title|default('Laporan Audit Transaksi') }}</h2>
+      </div>
+      <div class="col-12 col-xl-auto ms-auto d-print-none">
+        <form action="{{ base_url }}/laporan/audit" method="GET" class="row g-2 align-items-end">
+            <!-- Template Rapat (Optional) -->
+            <div class="col-12 col-md-auto">
+                <select name="id_pertemuan" id="select-pertemuan" class="form-select" onchange="this.form.submit()" style="max-width: 300px;">
+                    <option value="">Pilih Rapat (Opsional)</option>
+                    {% for p in list_pertemuan %}
+                    <option value="{{ p.id }}" {{ filter.id_pertemuan == p.id ? 'selected' : '' }}>
+                        {{ p.tanggal_pertemuan|date('d/m/Y') }} - {{ p.agenda|slice(0, 35) }}{{ p.agenda|length > 35 ? '...' : '' }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Kas Selection -->
+            {% if user.user_role != 'keamanan' %}
+            <div class="col-12 col-md-auto">
+                <select name="id_kas" class="form-select" onchange="this.form.submit()">
+                    {% for k in list_kas %}
+                    <option value="{{ k.id }}" {{ filter.id_kas == k.id ? 'selected' : '' }}>{{ k.nama_kas }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <!-- Date Range -->
+            <div class="col-6 col-md-auto">
+                <input type="date" name="start_date" class="form-control" value="{{ filter.start_date }}" onchange="this.form.submit()">
+            </div>
+            <div class="col-3 col-md-auto text-center align-self-center"> s/d </div>
+            <div class="col-6 col-md-auto">
+                <input type="date" name="end_date" class="form-control" value="{{ filter.end_date }}" onchange="this.form.submit()">
+            </div>
+
+            <!-- Actions -->
+            <div class="col-12 col-md-auto d-flex gap-2">
+                <a href="{{ base_url }}/laporan/cetak_audit?id_kas={{ filter.id_kas }}&start_date={{ filter.start_date }}&end_date={{ filter.end_date }}" target="_blank" class="btn btn-secondary w-100 w-md-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                    Cetak
+                </a>
+            </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {# Sub-navigasi Tab Keuangan di Mobile #}
+    <ul class="nav nav-tabs nav-fill mb-3 d-lg-none finance-mobile-tabs">
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/transaksi" {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4z" /></svg>
+          Riwayat Transaksi
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/laporan/periode{% if user.user_role == 'keamanan' %}?id_kas=2{% endif %}" {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" /></svg>
+          Laporan
+        </a>
+      </li>
+      {% if user.user_role == 'keamanan' %}
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'denda_jaga' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/keamanan/denda" {% if active_menu == 'denda_jaga' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+          Denda
+        </a>
+      </li>
+      {% endif %}
+      {% if user.user_role != 'keamanan' %}
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'bantu_hitung' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/bantu-hitung" {% if active_menu == 'bantu_hitung' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 13.5l4 -4" /><path d="M16 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7.5 10.5l4 4" /><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 7.5l-4 4" /></svg>
+          Rekon Kas
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+    
+    <!-- MOBILE VIEW (Card List) -->
+    <div class="d-md-none">
+        <div class="card mb-3">
+             <div class="card-status-top bg-blue"></div>
+             <div class="card-body">
+                 <div class="d-flex justify-content-between align-items-center">
+                     <div>
+                         <div class="text-muted small mb-1">Saldo Awal ({{ filter.start_date|date('d M') }})</div>
+                         <div class="h3 mb-0">Rp {{ saldo_awal|number_format(0,',','.') }}</div>
+                     </div>
+                     <span class="avatar bg-blue-lt">
+                         <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1 -1v-3" /><path d="M9 10a2 2 0 1 0 2 2" /><path d="M14 14a2 2 0 1 0 2 -2" /><path d="M17 9v-2a2 2 0 0 0 -2 -2h-10a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h2" /></svg>
+                     </span>
+                 </div>
+             </div>
+        </div>
+
+        <div class="row row-cards">
+            {% for row in laporan %}
+            <div class="col-12">
+                <div class="card {{ row.jenis == 'debit' ? 'card-status-start-success' : 'card-status-start-danger' }}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted small">{{ row.tanggal|date('d M Y') }}</span>
+                            {% if row.kategori %}
+                                <span class="badge badge-sm bg-azure-lt">{{ row.kategori }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="font-weight-medium mb-1">{{ row.keterangan }}</div>
+                        {% if row.pihak_kedua %}
+                            <div class="small text-muted mb-2">{{ row.pihak_kedua }}</div>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                             <div class="text-muted small">Nominal</div>
+                             <div class="{{ row.jenis == 'debit' ? 'text-success' : 'text-danger' }} fw-bold">
+                                {{ row.jenis == 'debit' ? '+' : '-' }} Rp {{ row.jumlah|number_format(0,',','.') }}
+                             </div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                             <div class="text-muted small">Saldo Akhir</div>
+                             <div class="fw-bold text-dark">Rp {{ row.saldo_akhir|number_format(0,',','.') }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="card">
+                     <div class="card-body text-center text-muted py-4">
+                         Tidak ada transaksi pada periode ini.
+                     </div>
+                </div>
+            </div>
+            {% endfor %}
+            
+             <div class="col-12 pb-5 mb-4">
+                <div class="card bg-primary-lt">
+                     <div class="card-body">
+                         <div class="d-flex justify-content-between align-items-center">
+                             <div class="font-weight-bold">SALDO AKHIR</div>
+                             <div class="h3 mb-0 text-primary">Rp {{ saldo_akhir_periode|number_format(0,',','.') }}</div>
+                         </div>
+                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DESKTOP VIEW (Table) -->
+    <div class="card d-none d-md-block">
+        <div class="card-body border-bottom py-3">
+            <div class="d-flex">
+                <div class="text-muted">
+                    Periode: <strong>{{ filter.start_date|tanggal_indo }} s/d {{ filter.end_date|tanggal_indo }}</strong>
+                </div>
+                <div class="ms-auto text-muted">
+                    Saldo Awal: <strong class="text-dark">Rp {{ saldo_awal|number_format(0,',','.') }}</strong>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table table-striped">
+                <thead>
+                    <tr>
+                        <th class="w-1">Tgl</th>
+                        <th>Uraian Transaksi</th>
+                        <th>Kategori</th>
+                        <th class="text-end text-green">Pemasukan</th>
+                        <th class="text-end text-red">Pengeluaran</th>
+                        <th class="text-end">Saldo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- SALDO AWAL -->
+                    <tr class="bg-light">
+                        <td>-</td>
+                        <td><strong>Saldo Awal Periode</strong></td>
+                        <td>-</td>
+                        <td class="text-end">-</td>
+                        <td class="text-end">-</td>
+                        <td class="text-end fw-bold">{{ saldo_awal|number_format(0,',','.') }}</td>
+                    </tr>
+
+                    <!-- TRANSAKSI -->
+                    {% for row in laporan %}
+                    <tr>
+                        <td>{{ row.tanggal|date('d/m') }}</td>
+                        <td>
+                            <div class="text-wrap" style="max-width: 300px;">{{ row.keterangan }}</div>
+                            {% if row.pihak_kedua %}
+                                <div class="small text-muted">{{ row.pihak_kedua }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.kategori %}
+                                <span class="badge bg-secondary-lt">{{ row.kategori }}</span>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-green">
+                            {% if row.jenis == 'debit' %}
+                                {{ row.jumlah|number_format(0,',','.') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-red">
+                            {% if row.jenis == 'kredit' %}
+                                {{ row.jumlah|number_format(0,',','.') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-bold">
+                            {{ row.saldo_akhir|number_format(0,',','.') }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">Tidak ada transaksi pada periode ini.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="fw-bold bg-light">
+                        <td colspan="5" class="text-end">SALDO AKHIR</td>
+                        <td class="text-end text-primary" style="font-size: 1.1em;">Rp {{ saldo_akhir_periode|number_format(0,',','.') }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+  </div>
+</div>
+
+<style>
+@media print {
+    .page-header, .d-print-none { display: none !important; }
+    .page-body { padding: 0; margin: 0; }
+    .card { border: none; shadow: none; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { border: 1px solid #000 !important; padding: 4px !important; font-size: 11px !important; }
+    body { font-size: 11px; -webkit-print-color-adjust: exact; }
+    .bg-dark { background-color: #333 !important; color: #fff !important; }
+    .bg-light { background-color: #eee !important; }
+    .text-green { color: black !important; } /* Print hitam putih biasanya lebih aman */
+    .text-red { color: black !important; }
+}
+</style>
+{% endblock %}

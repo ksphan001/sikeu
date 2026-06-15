@@ -1,0 +1,264 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md">
+        <div class="page-pretitle">Laporan Keuangan</div>
+        <h2 class="page-title">{{ title|default('Laporan Rekap Tahunan') }}</h2>
+      </div>
+      <div class="col-12 col-md-auto d-print-none">
+        <form action="{{ base_url }}/laporan/tahunan" method="GET" class="row g-2 align-items-end">
+            {% if user.user_role != 'keamanan' %}
+            <div class="col-5 col-md-auto">
+                <select name="id_kas" class="form-select" onchange="this.form.submit()">
+                    {% for kas in list_kas %}
+                        <option value="{{ kas.id }}" {{ kas.id == filter.id_kas ? 'selected' : '' }}>{{ kas.nama_kas }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-3 col-md-auto">
+                <input type="number" name="tahun" class="form-control" value="{{ filter.tahun }}" style="min-width: 80px;" onchange="this.form.submit()">
+            </div>
+            <div class="col-4 col-md-auto d-flex gap-2">
+
+                <a href="{{ base_url }}/laporan/cetak_tahunan?id_kas={{ filter.id_kas }}&tahun={{ filter.tahun }}" target="_blank" class="btn btn-secondary d-none d-md-inline-block">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                    Cetak
+                </a>
+                <a href="{{ base_url }}/laporan/cetak_tahunan?id_kas={{ filter.id_kas }}&tahun={{ filter.tahun }}" target="_blank" class="btn btn-secondary btn-icon d-md-none" title="Cetak">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                </a>
+            </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+    <div class="container-xl">
+        
+        {# Sub-navigasi Tab Keuangan di Mobile #}
+        <ul class="nav nav-tabs nav-fill mb-3 d-lg-none finance-mobile-tabs">
+          <li class="nav-item">
+            <a class="nav-link {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/transaksi" {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}style="color: #206bc4;"{% endif %}>
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4z" /></svg>
+              Riwayat Transaksi
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/laporan/periode{% if user.user_role == 'keamanan' %}?id_kas=2{% endif %}" {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}style="color: #206bc4;"{% endif %}>
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" /></svg>
+              Laporan
+            </a>
+          </li>
+          {% if user.user_role == 'keamanan' %}
+          <li class="nav-item">
+            <a class="nav-link {% if active_menu == 'denda_jaga' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/keamanan/denda" {% if active_menu == 'denda_jaga' %}style="color: #206bc4;"{% endif %}>
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+              Denda
+            </a>
+          </li>
+          {% endif %}
+          {% if user.user_role != 'keamanan' %}
+          <li class="nav-item">
+            <a class="nav-link {% if active_menu == 'bantu_hitung' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/bantu-hitung" {% if active_menu == 'bantu_hitung' %}style="color: #206bc4;"{% endif %}>
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 13.5l4 -4" /><path d="M16 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7.5 10.5l4 4" /><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 7.5l-4 4" /></svg>
+              Rekon Kas
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+        
+        <!-- 1. STATS CARDS SUMMARY -->
+        <div class="row row-cards mb-4">
+            <div class="col-6 col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-blue text-white avatar"><!-- Download SVG icon from http://tabler-icons.io/i/currency-dollar -->
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M16.7 8a3 3 0 0 0 -2.7 -2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1 -2.7 -2" /><path d="M12 3v3m0 12v3" /></svg>
+                                </span>
+                            </div>
+                            <div class="col">
+                                <div class="font-weight-medium">Saldo Awal</div>
+                                <div class="text-muted small d-none d-md-block">{{ "01 Jan " ~ filter.tahun }}</div>
+                                <div class="h3 mb-0 mt-1">Rp {{ saldo_awal|number_format(0,',','.') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-6 col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-green text-white avatar">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                </span>
+                            </div>
+                            <div class="col">
+                                <div class="font-weight-medium">Pemasukan</div>
+                                <div class="text-success small d-none d-md-block">Total Tahunan</div>
+                                <div class="h3 mb-0 mt-1 text-green">+ Rp {{ total_masuk|number_format(0,',','.') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-red text-white avatar">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                </span>
+                            </div>
+                            <div class="col">
+                                <div class="font-weight-medium">Pengeluaran</div>
+                                <div class="text-danger small d-none d-md-block">Total Tahunan</div>
+                                <div class="h3 mb-0 mt-1 text-red">- Rp {{ total_keluar|number_format(0,',','.') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-6 col-sm-6 col-lg-3">
+                <div class="card card-sm">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-auto">
+                                <span class="bg-primary text-white avatar">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><rect x="4" y="5" width="16" height="16" rx="2" /><line x1="16" y1="3" x2="16" y2="7" /><line x1="8" y1="3" x2="8" y2="7" /><line x1="4" y1="11" x2="20" y2="11" /><line x1="11" y1="15" x2="12" y2="15" /><line x1="12" y1="15" x2="12" y2="18" /></svg>
+                                </span>
+                            </div>
+                            <div class="col">
+                                <div class="font-weight-medium">Saldo Akhir</div>
+                                <div class="text-muted small d-none d-md-block">{{ "31 Des " ~ filter.tahun }}</div>
+                                <div class="h3 mb-0 mt-1">Rp {{ saldo_akhir|number_format(0,',','.') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. MONTHLY RECAPITULATION (NEW) -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="card-title">Rekapitulasi Bulanan Khas</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-vcenter card-table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Bulan</th>
+                            <th class="text-end text-success">Pemasukan</th>
+                            <th class="text-end text-danger">Pengeluaran</th>
+                            <th class="text-end">Surplus/Defisit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set nama_bulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] %}
+                        {% for i in 1..12 %}
+                            {% set item = trend_bulanan[i] ?: {'masuk': 0, 'keluar': 0, 'surplus': 0} %}
+                            <tr>
+                                <td>{{ nama_bulan[i] }}</td>
+                                <td class="text-end text-success">{{ item.masuk > 0 ? 'Rp ' ~ item.masuk|number_format(0,',','.') : '-' }}</td>
+                                <td class="text-end text-danger">{{ item.keluar > 0 ? 'Rp ' ~ item.keluar|number_format(0,',','.') : '-' }}</td>
+                                <td class="text-end fw-bold {{ item.surplus >= 0 ? 'text-blue' : 'text-red' }}">
+                                    {{ item.surplus < 0 ? '(' : '' }}Rp {{ item.surplus|abs|number_format(0,',','.') }}{{ item.surplus < 0 ? ')' : '' }}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. DETAILS SIDE BY SIDE -->
+        <div class="row row-cards pb-5 mb-4">
+            <!-- Pemasukan -->
+            <div class="col-md-6">
+                <!-- ... existing code ... -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title text-success">Rincian Per Kategori (Pemasukan)</h3>
+                    </div>
+                    <div class="table-responsive">
+                    <table class="table table-vcenter card-table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Kategori</th>
+                                <th class="text-end">Jumlah</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in pemasukan %}
+                            <tr>
+                                <td><span class="badge bg-green-lt">{{ item.nama_kategori }}</span></td>
+                                <td class="text-end">Rp {{ item.total|number_format(0,',','.') }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="2" class="text-center text-muted fst-italic py-3">Tidak ada data pemasukan</td></tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold bg-light">
+                                <td>TOTAL</td>
+                                <td class="text-end text-success">Rp {{ total_masuk|number_format(0,',','.') }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pengeluaran -->
+            <div class="col-md-6">
+                 <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title text-danger">Rincian Per Kategori (Pengeluaran)</h3>
+                    </div>
+                    <div class="table-responsive">
+                    <table class="table table-vcenter card-table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Kategori</th>
+                                <th class="text-end">Jumlah</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in pengeluaran %}
+                            <tr>
+                                <td><span class="badge bg-red-lt">{{ item.nama_kategori }}</span></td>
+                                <td class="text-end">Rp {{ item.total|number_format(0,',','.') }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="2" class="text-center text-muted fst-italic py-3">Tidak ada data pengeluaran</td></tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="fw-bold bg-light">
+                                <td>TOTAL</td>
+                                <td class="text-end text-danger">Rp {{ total_keluar|number_format(0,',','.') }}</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

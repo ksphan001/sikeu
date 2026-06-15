@@ -1,0 +1,112 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+{% import "macros/honorific.twig" as h %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <!-- Back link -->
+        <div class="mb-2">
+          <a href="{{ base_url }}/keamanan/denda" class="btn btn-sm btn-outline-secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="5" y1="12" x2="19" y2="12" /><line x1="5" y1="12" x2="11" y2="18" /><line x1="5" y1="12" x2="11" y2="6" /></svg>
+            Kembali ke Daftar Denda
+          </a>
+        </div>
+        <h2 class="page-title">Detail Denda Ronda</h2>
+        <div class="text-muted mt-1">
+          Daftar riwayat denda untuk <strong>{{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</strong> (No. Rumah: {{ warga.no_rumah }} | {{ warga.alamat }})
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    <div class="row row-cards">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-header bg-light">
+            <h3 class="card-title">Riwayat Denda</h3>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-vcenter card-table table-striped table-hover table-responsive-mobile">
+              <thead>
+                <tr>
+                  <th>Tanggal Mangkir</th>
+                  <th>Nominal Denda</th>
+                  <th>Status</th>
+                  <th class="w-1">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for d in list_denda %}
+                  <tr>
+                    <td data-label="Tanggal Mangkir">
+                      <span class="fw-bold">{{ d.tanggal | tanggal_indo }}</span>
+                    </td>
+                    <td data-label="Nominal Denda" class="font-monospace text-danger fw-bold">
+                      Rp {{ d.nominal|number_format(0,',','.') }}
+                    </td>
+                    <td data-label="Status">
+                      {% if d.status == 'lunas' %}
+                        <span class="badge bg-success text-white">Lunas</span>
+                      {% else %}
+                        <span class="badge bg-danger text-white">Belum Bayar</span>
+                      {% endif %}
+                    </td>
+                    <td data-label="Aksi">
+                      <div class="d-flex gap-1">
+                        {% if d.status == 'belum_bayar' %}
+                          <a href="{{ base_url }}/scan?warga_id={{ d.id_warga }}" class="btn btn-sm btn-primary">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4" /></svg>
+                            Bayar
+                          </a>
+                          <button type="button" class="btn btn-sm btn-danger btn-icon" onclick="confirmDeleteDenda('{{ base_url }}/keamanan/denda/hapus/{{ d.id }}');" title="Hapus / Batalkan Denda">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-trash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                          </button>
+                        {% else %}
+                          <span class="text-muted small">-</span>
+                        {% endif %}
+                      </div>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center py-5 text-muted">
+                      Tidak ada riwayat denda.
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+function confirmDeleteDenda(url) {
+    Swal.fire({
+        title: 'Hapus / Batalkan Denda?',
+        text: "Menghapus denda juga akan menghapus catatan Mangkir pada tanggal ronda tersebut!",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Ya, Hapus!',
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = url;
+        }
+    });
+}
+</script>
+{% endblock %}

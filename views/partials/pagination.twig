@@ -1,0 +1,35 @@
+{% if pagination %}
+<div class="d-flex mt-4 flex-column flex-md-row justify-content-between align-items-center gap-2">
+    <div class="text-muted small text-center text-md-start">
+        Menampilkan <strong>{{ pagination.start_item }}</strong> sampai <strong>{{ pagination.end_item }}</strong> dari <strong>{{ pagination.total_items }}</strong> data
+    </div>
+    <ul class="pagination m-0 justify-content-center">
+        <!-- PREV -->
+        <li class="page-item {{ not pagination.prev_url ? 'disabled' : '' }}">
+            <a class="page-link" href="{{ pagination.prev_url ?: '#' }}" tabindex="-1" aria-disabled="{{ not pagination.prev_url ? 'true' : 'false' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 6l-6 6l6 6" /></svg>
+                <span class="d-none d-md-inline ms-1">prev</span>
+            </a>
+        </li>
+
+        <!-- PAGES -->
+        {% for page in pagination.pages %}
+            {% if page.is_dots %}
+                <li class="page-item disabled"><a class="page-link" href="#">...</a></li>
+            {% else %}
+                <li class="page-item {{ page.is_current ? 'active' : '' }}">
+                    <a class="page-link" href="{{ page.url }}">{{ page.num }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+
+        <!-- NEXT -->
+        <li class="page-item {{ not pagination.next_url ? 'disabled' : '' }}">
+            <a class="page-link" href="{{ pagination.next_url ?: '#' }}">
+                <span class="d-none d-md-inline me-1">next</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6l6 6l-6 6" /></svg>
+            </a>
+        </li>
+    </ul>
+</div>
+{% endif %}

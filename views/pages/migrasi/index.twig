@@ -1,0 +1,116 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+      <div class="col">
+        <div class="page-pretitle">Administrator</div>
+        <h2 class="page-title">Import Data (Migrasi)</h2>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <div class="row row-cards">
+        
+        <div class="col-md-6">
+            <form action="{{ base_url }}/migrasi/proses" method="POST" enctype="multipart/form-data" class="card">
+                {{ csrf_field | raw }}
+                <input type="hidden" name="jenis_data" value="warga">
+                
+                <div class="card-header">
+                    <h3 class="card-title">1. Import Data Warga</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Gunakan fitur ini untuk memasukkan data penghuni baru secara massal. Data dengan nama yang sama akan dilewati.</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">File Excel (.xlsx)</label>
+                        <input type="file" name="file_excel" class="form-control" accept=".xlsx, .xls" required>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-between">
+                        <a href="{{ base_url }}/migrasi/template/warga" class="btn btn-ghost-primary btn-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
+                            <span class="d-none d-md-inline">Download Template Excel</span>
+                            <span class="d-md-none">Template</span>
+                        </a>
+                        <button type="submit" class="btn btn-primary">Upload Warga</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-md-6">
+            <form action="{{ base_url }}/migrasi/proses" method="POST" enctype="multipart/form-data" class="card">
+                {{ csrf_field | raw }}
+                <input type="hidden" name="jenis_data" value="iuran">
+                
+                <div class="card-header">
+                    <h3 class="card-title">2. Import History Iuran</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Gunakan ini untuk memasukkan data pembayaran lama. Pastikan Nama Warga di Excel <strong>sama persis</strong> dengan data di sistem.</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">File Excel (.xlsx)</label>
+                        <input type="file" name="file_excel" class="form-control" accept=".xlsx, .xls" required>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-between">
+                        <a href="{{ base_url }}/migrasi/template/iuran" class="btn btn-ghost-success btn-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
+                            <span class="d-none d-md-inline">Download Template Excel</span>
+                            <span class="d-md-none">Template</span>
+                        </a>
+                        <button type="submit" class="btn btn-success">Upload Iuran</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-md-6">
+            <form action="{{ base_url }}/migrasi/proses" method="POST" enctype="multipart/form-data" class="card">
+                {{ csrf_field | raw }}
+                <input type="hidden" name="jenis_data" value="transaksi">
+                
+                <div class="card-header">
+                    <h3 class="card-title">3. Import Transaksi Umum</h3>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small">Untuk data pemasukan/pengeluaran umum (Non-Iuran). Kolom Kategori harus sesuai dengan data master.</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">File Excel (.xlsx)</label>
+                        <input type="file" name="file_excel" class="form-control" accept=".xlsx, .xls" required>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-between">
+                        <a href="{{ base_url }}/migrasi/template/transaksi" class="btn btn-ghost-dark btn-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 11l5 5l5 -5" /><path d="M12 4l0 12" /></svg>
+                            <span class="d-none d-md-inline">Download Template Excel</span>
+                            <span class="d-md-none">Template</span>
+                        </a>
+                        <button type="submit" class="btn btn-dark">Upload Transaksi</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kartu Iuran - {{ warga.nama_warga }}</title>
+    {% import "macros/honorific.twig" as h %}
+    <style>
+        /* Reset & Base */
+        body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman F4 (215mm x 330mm) */
+        .page-sheet {
+            width: 215mm;
+            height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 2mm; /* Margin aman printer */
+            box-sizing: border-box;
+            display: flex;
+            flex-wrap: wrap; /* Grid 2x2 */
+            page-break-after: always;
+            margin-bottom: 10px;
+        }
+
+        /* Layout Kartu (Grid 2x2 = 4 Kartu) */
+        .card-item {
+            width: 50%;   
+            height: 50%;  
+            padding: 0; 
+            box-sizing: border-box;
+            /* Border Putus-putus sebagai pemisah */
+            border-right: 1px dashed #666;
+            border-bottom: 1px dashed #666;
+        }
+
+        /* Hapus border kanan/bawah untuk elemen terakhir di baris/kolom agar tidak double */
+        .card-item:nth-child(2n) { border-right: none; }
+        .card-item:nth-child(n+3) { border-bottom: none; }
+
+        /* Area Dalam Kartu */
+        .card-inner {
+            width: 100%;
+            height: 100%;
+            padding: 20px; /* Default padding */
+            position: relative;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Padding per posisi kartu (sesuaikan dengan garis potong) */
+        /* Kartu 1 (Kiri Atas) - garis di kanan & bawah */
+        .card-item:nth-child(1) .card-inner {
+            padding: 15px 25px 25px 15px; /* atas, kanan, bawah, kiri */
+        }
+
+        /* Kartu 2 (Kanan Atas) - garis di kiri & bawah */
+        .card-item:nth-child(2) .card-inner {
+            padding: 15px 15px 25px 25px; /* atas, kanan, bawah, kiri */
+        }
+
+        /* Kartu 3 (Kiri Bawah) - garis di kanan & atas */
+        .card-item:nth-child(3) .card-inner {
+            padding: 25px 25px 15px 15px; /* atas, kanan, bawah, kiri */
+        }
+
+        /* Kartu 4 (Kanan Bawah) - garis di kiri & atas */
+        .card-item:nth-child(4) .card-inner {
+            padding: 25px 15px 15px 25px; /* atas, kanan, bawah, kiri */
+        }
+
+        /* Header (Kop) */
+        .header { 
+            text-align: center; 
+            border-bottom: 2px double #000; 
+            padding-bottom: 6px; 
+            margin-bottom: 8px; 
+            padding-right: 75px; 
+            padding-left: 60px;  
+            position: relative;
+            min-height: 75px; /* Minimal tinggi ditambah agar bebas dari QR Code */   
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .logo-img {
+            position: absolute;
+            left: 0px;
+            top: 0px; /* Sesuaikan posisi logo */
+            width: 65px;         
+            height: 65px;
+            object-fit: contain;
+        }
+        .header h2 { margin: 0; font-size: 18px; text-transform: uppercase; font-weight: bold; line-height: 1.2; }
+        .header p { margin: 2px 0; font-size: 16px; font-weight: bold; }
+        .header .tahun-anggaran { font-size: 12px; margin-top: 2px; font-weight: bold; }
+        .header .kota { font-size: 11px; margin-top: 0px; }
+
+        /* QR Code di Pojok Kanan Atas Diperbesar */
+        .qr-code { 
+            position: absolute; 
+            top: 18px; /* Jarak aman dari atas */
+            right: 18px; /* Jarak aman dari kanan */
+            width: 65px;         
+            height: 65px; 
+            border: 1px solid #ddd; 
+            padding: 1px; 
+        }
+
+        /* Info Warga Diperbesar */
+        .info { font-size: 12px; width: 100%; margin-bottom: 8px; border-collapse: collapse; }
+        .info td { padding: 2px; vertical-align: top; }
+        .label { font-weight: bold; width: 60px; white-space: nowrap; }
+        
+        /* Nama Warga Lebih Besar & Jelas */
+        .nama-warga { font-size: 14px; font-weight: 800; }
+
+        .alamat-cell {
+            white-space: normal;
+            line-height: 1.2;
+            overflow: visible;
+            display: inline; 
+        }
+
+        /* Tabel Iuran (Lurus ke Bawah 1-12) */
+        .tbl-container { flex-grow: 1; display: flex; align-items: stretch; }
+        .tbl-data { width: 100%; border-collapse: collapse; font-size: 12px; height: 100%; }
+        .tbl-data th, .tbl-data td { border: 1px solid #000; padding: 2px 4px; text-align: center; }
+        .tbl-data th { background: #eee; font-weight: bold; padding: 4px; height: 20px; vertical-align: middle; }
+        .tbl-data td.bulan-col { text-align: left; padding-left: 8px; font-weight: bold; width: 25%; }
+        
+        /* Tinggi baris agar memenuhi ruang kosong */
+        .tbl-data td { height: auto; } 
+
+        .footer { margin-top: 4px; font-size: 8px; font-style: italic; text-align: center; color: #666; }
+
+        /* Tombol Print */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            .page-sheet { margin: 0; border: none; width: 215mm; height: 330mm; padding: 5mm; }
+            @page { size: 215mm 330mm; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <label style="font-weight: bold; margin-right: 5px; font-size: 13px;">Ukuran Kertas:</label>
+        <select id="paperSizeSelect" onchange="setPaperSize(this.value)" class="btn" style="background: white; color: #333; margin-right: 15px; padding: 6px 12px; font-size: 13px;">
+            <option value="f4">F4 / Folio (215x330mm)</option>
+            <option value="a4">A4 (210x297mm)</option>
+        </select>
+        <button id="print-btn" onclick="window.print()" class="btn">🖨️ Cetak Kartu (F4)</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn" style="background:#666; margin-left:10px;">Tutup</button>
+        <br><br>
+        <small id="layout-info">Layout: 1 Halaman F4 muat 4 Slot. (Kartu Warga di Pojok Kiri Atas).</small>
+    </div>
+
+    <div class="page-sheet">
+        
+        {% for i in 0..3 %}
+        {% set current_year = start_year + i %}
+        {% set pembayaran = pembayaran_list[current_year] ?? [] %}
+        
+        <!-- CARD {{ i + 1 }}: TAHUN {{ current_year }} -->
+        <div class="card-item">
+            <div class="card-inner">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data={{ warga.id }}" class="qr-code" alt="QR">
+
+                <div class="header">
+                    {% if p.logo_path %}
+                    <img src="{{ base_url }}/{{ p.logo_path }}" class="logo-img" alt="Logo">
+                    {% endif %}
+                    <h2>KARTU IURAN</h2>
+                    <p>{{ p.nama_rt }}</p>
+                    <p class="kota">{{ p.kelurahan }}, {{ p.kecamatan }}, {{ p.kota }}</p>
+                    <p class="tahun-anggaran">TAHUN {{ current_year }}</p>
+                </div>
+
+                <table class="info">
+                    <tr>
+                        <td class="label">Nama</td>
+                        <td>: <strong class="nama-warga">{{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td class="label">Alamat</td>
+                        <td>: <span class="alamat-cell">{{ warga.alamat }} {{ warga.no_rumah ? 'No. ' ~ warga.no_rumah : '' }}</span></td>
+                    </tr>
+                </table>
+
+                <div class="tbl-container">
+                    <table class="tbl-data">
+                        <thead>
+                            <tr>
+                                <th>Bulan</th>
+                                <th>Tgl Bayar</th>
+                                <th style="width: 25%;">Nominal</th>
+                                <th style="width: 15%;">Paraf</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in 1..12 %}
+                            {% set bayar = pembayaran[m] ?? null %}
+                            <tr>
+                                <td class="bulan-col">{{ bulan_list[m] }}</td>
+                                <td>{{ bayar ? bayar.tanggal_bayar|date('d/m/Y') : '' }}</td>
+                                <td style="text-align: right;">
+                                    {% if bayar %}
+                                        {% if bayar.display_text %}
+                                            {{ bayar.display_text }}
+                                        {% elseif bayar.display_nominal > 0 %}
+                                            Rp {{ bayar.display_nominal|number_format(0,',','.') }}
+                                        {% else %}
+                                            Rp {{ bayar.jumlah_bayar|number_format(0,',','.') }}
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td>{{ bayar ? '✔' : '' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="footer">
+                    <!-- Footer Info if needed -->
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+
+    <script>
+    function setPaperSize(size) {
+        let styleEl = document.getElementById('print-page-style');
+        if (!styleEl) {
+            styleEl = document.createElement('style');
+            styleEl.id = 'print-page-style';
+            document.head.appendChild(styleEl);
+        }
+        
+        const pageSheets = document.querySelectorAll('.page-sheet');
+        
+        if (size === 'a4') {
+            styleEl.innerHTML = `
+                @media print {
+                    .page-sheet { width: 210mm !important; height: 297mm !important; }
+                    @page { size: A4 portrait !important; margin: 0 !important; }
+                }
+            `;
+            pageSheets.forEach(sheet => {
+                sheet.style.width = '210mm';
+                sheet.style.height = '297mm';
+            });
+            document.getElementById('layout-info').innerText = 'Layout: 1 Halaman A4 muat 4 Slot. (Kartu Warga di Pojok Kiri Atas).';
+            document.getElementById('print-btn').innerHTML = '🖨️ Cetak Kartu (A4)';
+        } else {
+            styleEl.innerHTML = `
+                @media print {
+                    .page-sheet { width: 215mm !important; height: 330mm !important; }
+                    @page { size: 215mm 330mm !important; margin: 0 !important; }
+                }
+            `;
+            pageSheets.forEach(sheet => {
+                sheet.style.width = '215mm';
+                sheet.style.height = '330mm';
+            });
+            document.getElementById('layout-info').innerText = 'Layout: 1 Halaman F4 muat 4 Slot. (Kartu Warga di Pojok Kiri Atas).';
+            document.getElementById('print-btn').innerHTML = '🖨️ Cetak Kartu (F4)';
+        }
+    }
+    </script>
+</body>
+</html>

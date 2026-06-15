@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Struk Transaksi</title>
+    <style>
+        @page {
+            margin: 0;
+            size: 58mm auto; /* Thermal paper size */
+        }
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Monospace for receipts */
+            width: 58mm;
+            margin: 0;
+            padding: 5px;
+            font-size: 10pt;
+            color: #000;
+            background: #fff;
+        }
+        .text-center { text-align: center; }
+        .text-end { text-align: right; }
+        .fw-bold { font-weight: bold; }
+        .mb-1 { margin-bottom: 2px; }
+        .mb-2 { margin-bottom: 5px; }
+        
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 5px 0;
+        }
+        .double-divider {
+            border-top: 3px double #000;
+            margin: 5px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        td {
+            vertical-align: top;
+            padding: 1px 0;
+        }
+        
+        /* Utility for 58mm layout */
+        .row {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        @media print {
+            body { width: 100%; } 
+            .no-print { display: none; }
+            .btn-print { display: none; } /* Hide new buttons in print */
+        }
+        
+        .btn-print {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: #000;
+            color: #fff;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 5px;
+            cursor: pointer;
+            font-family: sans-serif; /* Setup nice font for button */
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="btn-print" onclick="window.print()">🖨️ CETAK (DEFAULT)</div>
+
+
+    <!-- Include ESC/POS Builder -->
+    {% include 'partials/escpos_js.twig' %}
+
+    <script>
+        function printBluetooth() {
+            var builder = new EscPosBuilder();
+            builder.init();
+            builder.font('A'); 
+            builder.bold(true);
+            builder.doubleStrike(true);
+            
+            builder.align('center');
+            builder.textLine('BUKTI TRANSAKSI');
+            builder.textLine('{{ p.nama_rt }}');
+            builder.textLine('{{ t.tanggal|date("d/m/Y H:i") }}');
+            builder.line('-');
+            
+            builder.align('left');
+            builder.textLine('ID Transaksi: #{{ t.id }}');
+            builder.textLine('Tanggal: {{ t.tanggal|date("d/m/y") }}');
+            
+            {% if t.nama_warga or t.pihak_kedua %}
+            builder.textLine('Nama: {{ t.nama_warga ? t.nama_warga : t.pihak_kedua }}');
+            {% endif %}
+            
+            builder.textLine('Kategori: {{ t.nama_kategori|default("-") }}');
+            builder.feed(1);
+            
+            builder.line('-');
+            builder.textLine('Keterangan:');
+            builder.textLine('{{ t.keterangan }}');
+            builder.line('-');
+            
+            builder.align('right');
+            builder.size(2, 1);
+            builder.textLine('Rp {{ t.jumlah|number_format(0,",",".") }}');
+            builder.size(1, 1);
+            
+            builder.line('-');
+            builder.align('center');
+            builder.textLine('LUNAS');
+            builder.print();
+        }
+
+        // Auto Print Logic
+        document.addEventListener("DOMContentLoaded", function() {
+            // Read from server-side config
+            const printerType = "{{ p.mode_driver_printer|default('usb') }}";
+            
+            if (printerType === 'bluetooth') {
+                // Beri sedikit delay agar library siap (meski sync, preventif)
+                setTimeout(printBluetooth, 500); 
+            } else {
+                // USB / Default: Print Preview Browser
+                setTimeout(() => window.print(), 500);
+            }
+        });
+    </script>
+
+    <div class="text-center fw-bold mb-1">BUKTI TRANSAKSI</div>
+    <div class="text-center small mb-2">{{ p.nama_rt }}</div>
+    <div class="text-center small mb-2">{{ t.tanggal|date('d/m/Y H:i') }}</div>
+
+    <div class="divider"></div>
+
+    <!-- DETAIL -->
+    <table>
+        <tr>
+            <td>ID Transaksi</td>
+                <td class="text-right">#{{ t.id }}</td>
+            </tr>
+            <tr>
+                <td>Tanggal</td>
+                <td class="text-right">{{ t.tanggal|date('d/m/y') }}</td>
+        </tr>
+        
+        {% if t.nama_warga or t.pihak_kedua %}
+        <tr>
+            <td>Nama</td>
+            <td class="text-end">{{ t.nama_warga ? t.nama_warga : t.pihak_kedua }}</td>
+        </tr>
+        {% endif %}
+
+        <tr>
+            <td>Kategori</td>
+            <td class="text-end">{{ t.nama_kategori|default('-') }}</td>
+        </tr>
+    </table>
+
+    <div class="divider"></div>
+    
+    <div class="mb-1 fw-bold">Keterangan:</div>
+    <div class="mb-2">{{ t.keterangan }}</div>
+
+    <div class="divider"></div>
+
+    <!-- TOTAL -->
+    <table>
+        <tr>
+            <td class="fw-bold">NOMINAL</td>
+            <td class="text-end fw-bold">Rp {{ t.jumlah|number_format(0,',','.') }}</td>
+        </tr>
+    </table>
+
+        <div class="line"></div>
+    
+    <div class="text-center fw-bold" style="font-size: 14pt; margin-top: 10px;">LUNAS</div>
+
+</body>
+</html>

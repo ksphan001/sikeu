@@ -1,0 +1,244 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md">
+        <h2 class="page-title">Absensi Ronda</h2>
+        <div class="text-muted mt-1">Pencatatan kehadiran ronda malam warga</div>
+      </div>
+      <!-- Date Picker Form -->
+      <div class="col-12 col-md-auto ms-md-auto d-print-none">
+        <form method="GET" action="{{ base_url }}/keamanan/absensi">
+            <input type="date" class="form-control w-100" name="tanggal" value="{{ tanggal }}" onchange="this.form.submit()">
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    {% if flash %}
+      <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+        <div class="d-flex">
+          <div>
+            {{ flash.msg }}
+          </div>
+        </div>
+        <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+      </div>
+    {% endif %}
+
+    <div class="row row-cards">
+      <div class="col-12">
+        <form action="{{ base_url }}/keamanan/absensi/simpan" method="POST" class="card">
+          {{ csrf_field | raw }}
+          <input type="hidden" name="tanggal" value="{{ tanggal }}">
+          
+          {% for a in list_absensi %}
+            <input type="hidden" name="status[{{ a.id_warga }}]" id="status-{{ a.id_warga }}" value="{{ a.status == '' ? 'Hadir' : a.status }}" class="status-input-hidden" data-warga-id="{{ a.id_warga }}">
+          {% endfor %}
+
+          <div class="card-header bg-light">
+            <div>
+                <h3 class="card-title">Daftar Kehadiran Ronda</h3>
+                <span class="text-muted small">Tanggal: <strong class="text-primary">{{ tanggal | tanggal_indo }}</strong></span>
+            </div>
+          </div>
+
+          {# DESKTOP VIEW (TABLE) #}
+          <div class="table-responsive d-none d-md-block">
+            <table class="table table-vcenter card-table table-striped table-hover">
+              <thead>
+                <tr>
+                  <th>Nama Warga</th>
+                  <th>Alamat / Rumah</th>
+                  <th class="text-center w-25">Status Kehadiran</th>
+                  <th>Keterangan Denda</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for a in list_absensi %}
+                  {% set id_warga = a.id_warga %}
+                  <tr>
+                    <td>
+                      <span class="font-weight-medium text-dark fw-bold">{{ a.nama_warga }}</span>
+                    </td>
+                    <td>
+                      <div class="text-dark">{{ a.alamat }}{{ a.no_rumah ? ' No. ' ~ a.no_rumah : '' }}</div>
+                    </td>
+                    <td class="text-center">
+                      <button type="button" class="btn status-cycle-btn w-100 py-2 fw-bold" data-warga-id="{{ id_warga }}">
+                        Hadir
+                      </button>
+                    </td>
+                    <td id="denda-container-{{ id_warga }}">
+                      {% if a.status == 'Mangkir' %}
+                        <span class="badge bg-red-lt">Denda Terbit Rp {{ nominal_denda|number_format(0,',','.') }}</span>
+                      {% else %}
+                        <span class="text-muted small">-</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center py-5 text-muted">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="icon mb-2 icon-tabler icon-tabler-users" width="36" height="36" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                        <circle cx="9" cy="7" r="4" />
+                        <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />
+                      </svg>
+                      <p class="mb-0">Tidak ada jadwal ronda untuk hari ini.</p>
+                      <a href="{{ base_url }}/keamanan/jadwal" class="btn btn-sm btn-primary mt-2">Kelola Jadwal Ronda</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          {# MOBILE VIEW (COMPACT LIST) #}
+          <div class="card-body p-2 d-md-none bg-light-lt">
+            <div class="list-group list-group-flush bg-white rounded-3 shadow-sm border border-light">
+              {% for a in list_absensi %}
+                {% set id_warga = a.id_warga %}
+                <div class="list-group-item py-2 px-3 d-flex align-items-center justify-content-between">
+                  <div class="me-2 text-truncate" style="flex: 1;">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <span class="font-weight-medium text-dark fw-bold" style="font-size: 0.9rem;">{{ a.nama_warga }}</span>
+                      <div id="denda-container-mobile-{{ id_warga }}" class="d-inline-block">
+                        {% if a.status == 'Mangkir' %}
+                          <span class="badge bg-red-lt px-1.5 py-0.5" style="font-size: 0.65rem;">Denda</span>
+                        {% endif %}
+                      </div>
+                    </div>
+                    <small class="text-secondary d-block text-truncate" style="font-size: 0.78rem;">{{ a.alamat }}{{ a.no_rumah ? ' No. ' ~ a.no_rumah : '' }}</small>
+                  </div>
+                  <div style="width: 100px; flex-shrink: 0;">
+                    <button type="button" class="btn btn-sm status-cycle-btn w-100 py-1.5 fw-bold" data-warga-id="{{ id_warga }}" style="font-size: 0.78rem; border-radius: 8px;">
+                      Hadir
+                    </button>
+                  </div>
+                </div>
+              {% else %}
+                <div class="text-center py-5 text-muted bg-white">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon mb-2 icon-tabler icon-tabler-users" width="36" height="36" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                    <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />
+                  </svg>
+                  <p class="mb-0">Tidak ada jadwal ronda untuk hari ini.</p>
+                  <a href="{{ base_url }}/keamanan/jadwal" class="btn btn-sm btn-primary mt-2">Kelola Jadwal Ronda</a>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if list_absensi is not empty %}
+            <div class="card-footer d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center gap-2 bg-white">
+              <span class="text-muted small">Harap periksa kembali sebelum menyimpan.</span>
+              <button type="submit" class="btn btn-success btn-mobile-full py-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+                  Simpan Absensi & Generate Denda
+              </button>
+            </div>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const nominalDendaFormatted = "Rp {{ nominal_denda|number_format(0,',','.') }}";
+
+    function updateDendaBadge(wargaId, status) {
+        const desktopContainer = document.getElementById(`denda-container-${wargaId}`);
+        const mobileContainer = document.getElementById(`denda-container-mobile-${wargaId}`);
+        
+        const badgeHtml = `<span class="badge bg-red-lt">Denda Terbit ${nominalDendaFormatted}</span>`;
+        const badgeMobileHtml = `<span class="badge bg-red-lt px-1.5 py-0.5" style="font-size: 0.65rem;">Denda</span>`;
+        const desktopEmptyHtml = `<span class="text-muted small">-</span>`;
+
+        if (status === 'Mangkir') {
+            if (desktopContainer) desktopContainer.innerHTML = badgeHtml;
+            if (mobileContainer) mobileContainer.innerHTML = badgeMobileHtml;
+        } else {
+            if (desktopContainer) desktopContainer.innerHTML = desktopEmptyHtml;
+            if (mobileContainer) mobileContainer.innerHTML = '';
+        }
+    }
+
+    const statusConfigs = {
+        'Hadir': {
+            btnClass: 'btn-success',
+            text: 'Hadir',
+            icon: '<svg xmlns="http://www.w3.org/2000/svg" class="icon me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>'
+        },
+        'Izin': {
+            btnClass: 'btn-warning text-dark',
+            text: 'Izin',
+            icon: '<svg xmlns="http://www.w3.org/2000/svg" class="icon me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>'
+        },
+        'Mangkir': {
+            btnClass: 'btn-danger',
+            text: 'Mangkir',
+            icon: '<svg xmlns="http://www.w3.org/2000/svg" class="icon me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>'
+        }
+    };
+
+    function updateStatusUI(wargaId, status) {
+        const input = document.getElementById(`status-${wargaId}`);
+        if (input) input.value = status;
+
+        const buttons = document.querySelectorAll(`.status-cycle-btn[data-warga-id="${wargaId}"]`);
+        const config = statusConfigs[status];
+        
+        buttons.forEach(btn => {
+            btn.classList.remove('btn-success', 'btn-warning', 'btn-danger', 'text-dark');
+            const classes = config.btnClass.split(' ');
+            classes.forEach(c => btn.classList.add(c));
+            btn.innerHTML = config.icon + ' ' + config.text;
+        });
+
+        updateDendaBadge(wargaId, status);
+    }
+
+    // Initialize UI states
+    document.querySelectorAll('.status-input-hidden').forEach(input => {
+        const wargaId = input.getAttribute('data-warga-id');
+        const status = input.value;
+        updateStatusUI(wargaId, status);
+    });
+
+    // Handle button click cycling
+    document.addEventListener('click', function(e) {
+        const btn = e.target.closest('.status-cycle-btn');
+        if (btn) {
+            const wargaId = btn.getAttribute('data-warga-id');
+            const input = document.getElementById(`status-${wargaId}`);
+            if (input) {
+                const currentStatus = input.value;
+                let nextStatus = 'Hadir';
+                if (currentStatus === 'Hadir') {
+                    nextStatus = 'Izin';
+                } else if (currentStatus === 'Izin') {
+                    nextStatus = 'Mangkir';
+                } else if (currentStatus === 'Mangkir') {
+                    nextStatus = 'Hadir';
+                }
+                updateStatusUI(wargaId, nextStatus);
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
+

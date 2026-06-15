@@ -1,0 +1,182 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Laporan</div>
+        <h2 class="page-title">Rekapitulasi Iuran Tahun {{ tahun }}</h2>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+        <form action="{{ base_url }}/iuran/rekap" method="GET" class="d-flex gap-2">
+            <input type="number" name="tahun" class="form-control" value="{{ tahun }}" style="width: 100px;">
+            <button type="submit" class="btn btn-white">Lihat</button>
+            <a href="{{ base_url }}/iuran/rekap-total?tahun={{ tahun }}" class="btn btn-success">Rekap Total</a>
+            <a href="{{ base_url }}/iuran?tahun={{ tahun }}" class="btn btn-primary">Kembali ke Tabel</a>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-cards">
+        
+        <!-- KOLOM KIRI: TABEL -->
+        <div class="col-md-5">
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">Rincian Per Bulan</h3></div>
+                <div class="table-responsive">
+                    <table class="table table-vcenter card-table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Bulan</th>
+                                <th class="text-end">Total Masuk</th>
+                                <th class="text-center" style="width: 100px;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set nama_bulan = {1:'Januari', 2:'Februari', 3:'Maret', 4:'April', 5:'Mei', 6:'Juni', 7:'Juli', 8:'Agustus', 9:'September', 10:'Oktober', 11:'November', 12:'Desember'} %}
+                            
+                            {% for i in 1..12 %}
+                            <tr>
+                                <td>{{ nama_bulan[i] }}</td>
+                                <td class="text-end fw-bold {{ rekap_bulan[i] > 0 ? 'text-green' : 'text-muted' }}">
+                                    Rp {{ rekap_bulan[i]|number_format(0,',','.') }}
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ base_url }}/iuran/detail-bulan?tahun={{ tahun }}&bulan={{ i }}" class="btn btn-sm btn-outline-primary">
+                                        Detail
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="bg-dark text-white">
+                                <td>TOTAL</td>
+                                <td class="text-end">Rp {{ total_tahun|number_format(0,',','.') }}</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN: STATISTIK & CHART -->
+        <div class="col-md-7">
+            
+            <!-- SUMMARY CARDS -->
+            <div class="row row-cards mb-3">
+                <div class="col-sm-4">
+                    <div class="card card-sm">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <span class="bg-primary text-white avatar">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M16.7 8a3 3 0 0 0 -2.7 -2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1 -2.7 -2" /><path d="M12 3v3m0 12v3" /></svg>
+                                    </span>
+                                </div>
+                                <div class="col">
+                                    <div class="font-weight-medium">Total Tahun Ini</div>
+                                    <div class="text-muted">Rp {{ total_tahun|number_format(0,',','.') }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="card card-sm">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <span class="bg-green text-white avatar">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 15" /></svg>
+                                    </span>
+                                </div>
+                                <div class="col">
+                                    <div class="font-weight-medium">Rata-rata/Bulan</div>
+                                    <div class="text-muted">Rp {{ (total_tahun / 12)|number_format(0,',','.') }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="card card-sm">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-auto">
+                                    <span class="bg-yellow text-white avatar">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                                    </span>
+                                </div>
+                                <div class="col">
+                                    {% set max_val = 0 %}
+                                    {% set max_bulan = '-' %}
+                                    {% for k, v in rekap_bulan %}
+                                        {% if v > max_val %}
+                                            {% set max_val = v %}
+                                            {% set max_bulan = nama_bulan[k] %}
+                                        {% endif %}
+                                    {% endfor %}
+                                    <div class="font-weight-medium">Tertinggi</div>
+                                    <div class="text-muted">{{ max_bulan }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHART -->
+            <div class="card">
+                <div class="card-header"><h3 class="card-title">Grafik Pemasukan</h3></div>
+                <div class="card-body">
+                    <div id="chart-rekap" style="min-height: 300px;"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Menggunakan CDN karena file lokal tidak ditemukan -->
+<script src="{{ base_url }}/assets/js/apexcharts.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    var options = {
+        chart: { 
+            type: 'bar', 
+            height: 350, 
+            toolbar: {show:false},
+            fontFamily: 'inherit'
+        },
+        series: [{ name: 'Pemasukan Iuran', data: {{ rekap_bulan|json_encode|raw }} }],
+        xaxis: { 
+            categories: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+            labels: { style: { colors: '#6e7582', fontSize: '12px' } }
+        },
+        colors: ['#206bc4'],
+        plotOptions: {
+            bar: { borderRadius: 4, horizontal: false, columnWidth: '50%' }
+        },
+        dataLabels: { enabled: false },
+        stroke: { show: true, width: 2, colors: ['transparent'] },
+        yaxis: { 
+            labels: { 
+                formatter: function(val) { return "Rp " + new Intl.NumberFormat('id-ID').format(val) },
+                style: { colors: '#6e7582', fontSize: '12px' }
+            } 
+        },
+        grid: { strokeDashArray: 4 },
+        tooltip: { theme: 'dark' }
+    };
+    new ApexCharts(document.querySelector("#chart-rekap"), options).render();
+});
+</script>
+{% endblock %}

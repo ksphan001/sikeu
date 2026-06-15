@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Struk Bukti Penyerahan Denda</title>
+    <style>
+        @page {
+            margin: 0;
+            size: 58mm auto; /* Thermal paper size */
+        }
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Monospace for receipts */
+            width: 58mm;
+            margin: 0;
+            padding: 5px;
+            font-size: 10pt;
+            color: #000;
+            background: #fff;
+        }
+        .text-center { text-align: center; }
+        .text-end { text-align: right; }
+        .fw-bold { font-weight: bold; }
+        .mb-1 { margin-bottom: 2px; }
+        .mb-2 { margin-bottom: 5px; }
+        
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 5px 0;
+        }
+        .double-divider {
+            border-top: 3px double #000;
+            margin: 5px 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        td {
+            vertical-align: top;
+            padding: 1px 0;
+        }
+        
+        /* Utility for 58mm layout */
+        .row {
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        @media print {
+            body { width: 100%; } 
+            .no-print { display: none; }
+            .btn-print { display: none; }
+        }
+        
+        .btn-print {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background: #000;
+            color: #fff;
+            text-align: center;
+            text-decoration: none;
+            margin-bottom: 5px;
+            cursor: pointer;
+            font-family: sans-serif;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="btn-print" onclick="window.print()">🖨️ CETAK (DEFAULT)</div>
+    <div class="btn-print" style="background: #007bff;" onclick="printBluetooth()">📱 CETAK BLUETOOTH</div>
+
+    <!-- Include ESC/POS Builder -->
+    {% include 'partials/escpos_js.twig' %}
+
+    <script>
+        function printBluetooth() {
+            var builder = new EscPosBuilder();
+            builder.init();
+            builder.font('A');
+            builder.bold(true);
+            builder.doubleStrike(true);
+
+            builder.align('center');
+            builder.textLine('BUKTI PENYERAHAN');
+            builder.textLine('SETORAN DENDA RONDA');
+            builder.textLine('{{ p.nama_rt }}');
+            builder.textLine('{{ "now"|date("d/m/Y H:i") }}');
+            builder.line('-');
+
+            builder.align('left');
+            builder.textLine('Menyerahkan:');
+            builder.textLine('{{ nama_bendahara }}');
+            builder.textLine('(Bendahara RT)');
+            builder.feed(1);
+            builder.textLine('Menerima:');
+            builder.textLine('{{ nama_keamanan }}');
+            builder.textLine('(Seksi Keamanan)');
+            builder.line('-');
+
+            builder.textLine('RINCIAN DENDA:');
+            {% for row in transaksi %}
+            builder.textLine('{{ row.tanggal|date("d/m/y") }} {{ row.pihak_kedua }}');
+            builder.textTwoCol('  {{ row.keterangan|slice(0,18) }}', '{{ row.jumlah|number_format(0,",",".") }}');
+            {% endfor %}
+
+            builder.line('-');
+
+            builder.align('right');
+            builder.size(2, 1);
+            builder.textLine('TOTAL: Rp {{ total|number_format(0,",",".") }}');
+            builder.size(1, 1);
+
+            builder.line('-');
+            builder.align('center');
+            builder.textLine('Uang diterima dengan benar');
+            builder.textLine('*** TERIMA KASIH ***');
+            builder.print();
+        }
+
+        // Auto Print Logic
+        document.addEventListener("DOMContentLoaded", function() {
+            const printerType = "{{ p.mode_driver_printer|default('usb') }}";
+            
+            if (printerType === 'bluetooth') {
+                setTimeout(printBluetooth, 500); 
+            } else {
+                setTimeout(() => window.print(), 500);
+            }
+        });
+    </script>
+
+    <div class="text-center fw-bold mb-1">BUKTI PENYERAHAN</div>
+    <div class="text-center fw-bold mb-1">SETORAN DENDA RONDA</div>
+    <div class="text-center small mb-2">{{ p.nama_rt }}</div>
+    <div class="text-center small mb-2">{{ "now"|date("d/m/Y H:i") }}</div>
+
+    <div class="divider"></div>
+
+    <!-- INFO PENYERAHAN -->
+    <table>
+        <tr>
+            <td class="fw-bold">Menyerahkan:</td>
+        </tr>
+        <tr>
+            <td>{{ nama_bendahara }}</td>
+        </tr>
+        <tr>
+            <td style="font-size: 8pt; color: #555;">(Bendahara RT)</td>
+        </tr>
+    </table>
+    <table style="margin-top: 4px;">
+        <tr>
+            <td class="fw-bold">Menerima:</td>
+        </tr>
+        <tr>
+            <td>{{ nama_keamanan }}</td>
+        </tr>
+        <tr>
+            <td style="font-size: 8pt; color: #555;">(Seksi Keamanan)</td>
+        </tr>
+    </table>
+
+    <div class="divider"></div>
+
+    <!-- RINCIAN -->
+    <div class="fw-bold mb-1">RINCIAN DENDA:</div>
+    <table style="margin-bottom: 5px;">
+        {% for row in transaksi %}
+        <tr>
+            <td style="font-size: 9pt;" colspan="2">
+                {{ row.tanggal|date('d/m/y') }} - {{ row.pihak_kedua }}
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 8pt; padding-left: 5px; color: #555;">{{ row.keterangan }}</td>
+            <td class="text-end" style="white-space: nowrap;">{{ row.jumlah|number_format(0,',','.') }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <div class="double-divider"></div>
+
+    <!-- TOTAL -->
+    <table style="margin-top: 3px;">
+        <tr>
+            <td class="fw-bold">TOTAL</td>
+            <td class="text-end fw-bold">Rp {{ total|number_format(0,',','.') }}</td>
+        </tr>
+        <tr>
+            <td colspan="2" style="font-size: 8pt; padding-top: 3px;">({{ transaksi|length }} transaksi)</td>
+        </tr>
+    </table>
+
+    <div class="divider"></div>
+
+    <div class="text-center small" style="font-size: 8pt; margin-top: 10px;">
+        Uang diterima dengan benar<br>
+        dan sesuai jumlah di atas.<br><br>
+        *** TERIMA KASIH ***<br>
+        - Pengurus {{ p.nama_rt }} -
+    </div>
+
+</body>
+</html>

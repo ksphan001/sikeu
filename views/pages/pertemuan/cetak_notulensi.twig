@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Notuensi Rapat - {{ p.agenda }}</title>
+    {% import "macros/honorific.twig" as h %}
+    <style>
+        /* Reset & Base */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman F4 */
+        .page-sheet {
+            width: 215mm;
+            min-height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- LAYOUT HEADER / KOP --- */
+        .kop-container {
+            position: relative;
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); max-width: 80px; max-height: 80px; }
+
+        .kop-text { text-align: center; width: 100%; padding-left: 90px; padding-right: 10px; }
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* TITLE */
+        .judul-container { text-align: center; margin-bottom: 20px; }
+        .judul-laporan { font-weight: bold; font-size: 14pt; text-decoration: underline; text-transform: uppercase; margin-bottom: 5px; }
+        .meta-info { font-size: 10pt; }
+
+        /* CONTENT */
+        .info-table { width: 100%; margin-bottom: 20px; font-size: 11pt; border-collapse: collapse; }
+        .info-table td { vertical-align: top; padding: 4px 0; }
+        .label-col { width: 140px; font-weight: bold; }
+        .colon-col { width: 20px; text-align: center; }
+
+        .section-title { font-weight: bold; text-decoration: underline; margin-top: 10px; margin-bottom: 10px; text-transform: uppercase; font-size: 11pt; }
+        .content-box { text-align: justify; line-height: 1.5; min-height: 300px; font-size: 11pt; border: 1px solid #eee; padding: 10px; }
+
+        /* SIGNATURES */
+        .ttd-container { width: 100%; margin-top: 30px; display: table; page-break-inside: avoid; }
+        .ttd-box { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 70px; }
+
+        /* UTILITY */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+        .btn-close { background: #6c757d; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            /* Reset padding container */
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            /* Margin aman F4 */
+            @page { size: 215mm 330mm; margin: 10mm 15mm 20mm 15mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak (F4)</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn btn-close">Tutup</button>
+        <br><br>
+        <small>Preview Layout: Kertas F4.</small>
+    </div>
+
+    <div class="page-sheet">
+        <!-- KOP -->
+        <div class="kop-container">
+            {% if s.logo_path %}
+                <img src="{{ base_url }}/{{ s.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ s.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ s.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ s.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ s.nama_rt|default('RUKUN TETANGGA 02 / RW 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <div class="judul-container">
+            <div class="judul-laporan">NOTULENSI RAPAT WARGA</div>
+        </div>
+
+        <table class="info-table">
+            <tr>
+                <td class="label-col">Hari / Tanggal</td>
+                <td class="colon-col">:</td>
+                <td>{{ p.tanggal_pertemuan|date('Y-m-d')|tanggal_indo }}</td>
+            </tr>
+            <tr>
+                <td class="label-col">Waktu</td>
+                <td class="colon-col">:</td>
+                <td>{{ p.waktu_pertemuan|date('H:i') }} WIB - Selesai</td>
+            </tr>
+            <tr>
+                <td class="label-col">Tempat</td>
+                <td class="colon-col">:</td>
+                <td>
+                    {% if p.id_warga_tuan_rumah %}
+                        Rumah {{ h.sapaan(p.jenis_kelamin, p.status_perkawinan) }}{{ p.nama_warga }}
+                    {% else %}
+                        {{ p.lokasi_tambahan }}
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td class="label-col">Agenda</td>
+                <td class="colon-col">:</td>
+                <td>{{ p.agenda }}</td>
+            </tr>
+        </table>
+
+        <div class="section-title">HASIL PEMBAHASAN / NOTULENSI:</div>
+        <div class="content-box">
+            {% if p.notulensi %}
+                {{ p.notulensi|nl2br }}
+            {% else %}
+                <p><em>- Belum ada catatan notulensi -</em></p>
+            {% endif %}
+        </div>
+
+        <!-- Tanda Tangan -->
+        <div class="ttd-container">
+            <div class="ttd-box">
+                <p>Mengetahui,<br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ s.nama_ketua_rt|default('(..........................)') }})</u></strong></p>
+            </div>
+            <div class="ttd-box">
+                <p>{{ s.kota_saja|default('Semarang') }}, {{ "now"|date("Y-m-d")|tanggal_indo }}<br>Notulis / Sekretaris</p>
+                <div class="ttd-space"></div>
+                <!-- DEFUALT NOTULIS = SEKRETARIS -->
+                <p><strong><u>({{ s.nama_sekretaris|default('(..........................)') }})</u></strong></p>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

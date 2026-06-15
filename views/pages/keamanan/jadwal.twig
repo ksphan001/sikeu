@@ -1,0 +1,612 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<style>
+    /* Fix Modal Scroll (Desktop & Mobile) due to Form wrapping */
+    #modal-jadwal .modal-content {
+        overflow: hidden !important;
+    }
+    #modal-jadwal .modal-content form {
+        display: flex !important;
+        flex-direction: column !important;
+        max-height: inherit !important;
+        overflow: hidden !important;
+    }
+    #modal-jadwal .modal-body {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+    }
+
+    /* Full Height Modal on Mobile */
+    @media (max-width: 991.98px) {
+        #modal-jadwal .modal-dialog {
+            margin: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #modal-jadwal .modal-content {
+            height: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+        #modal-jadwal .modal-content form {
+            height: 100% !important;
+        }
+    }
+
+    /* Horizontal Weekly Card Scroll on Mobile (Matches Portal Warga) */
+    .weekly-schedule-container {
+      display: flex;
+      flex-direction: row;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      gap: 16px;
+      padding: 8px 4px 20px 4px;
+      scrollbar-width: none; /* Firefox */
+    }
+    .weekly-schedule-container::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+    .day-card-container {
+      flex: 0 0 100%; /* On mobile, show one card at a time */
+      scroll-snap-align: start;
+    }
+    @media (min-width: 768px) {
+      .weekly-schedule-container {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        flex-direction: row !important;
+        justify-content: center !important;
+        overflow-x: visible !important;
+        padding-bottom: 0 !important;
+        margin-right: -10px !important;
+        margin-left: -10px !important;
+        gap: 0 !important;
+      }
+      .day-card-container {
+        flex: 0 0 33.333333% !important;
+        max-width: 33.333333% !important;
+        padding-right: 10px !important;
+        padding-left: 10px !important;
+        margin-bottom: 20px !important;
+      }
+    }
+    @media (min-width: 992px) {
+      .day-card-container {
+        margin-bottom: 12px;
+      }
+      .day-card-container .card {
+        min-height: auto !important;
+        height: 100% !important;
+      }
+      .day-card-container .card-header {
+        padding: 0.5rem 1rem !important;
+      }
+      .day-card-container .card-header h3 {
+        font-size: 1rem !important;
+      }
+      .day-card-container .card-body {
+        max-height: none !important; /* Show fully without scroll on desktop */
+        overflow-y: visible !important;
+      }
+      .day-card-container .list-group-item {
+        padding: 5px 12px !important;
+      }
+      .day-card-container .avatar {
+        width: 26px !important;
+        height: 26px !important;
+        font-size: 0.65rem !important;
+      }
+      .day-card-container span.font-weight-medium {
+        font-size: 0.8rem !important;
+      }
+      .day-card-container small.text-secondary {
+        font-size: 0.65rem !important;
+      }
+      .day-card-container .card-footer {
+        padding: 0.4rem 0.8rem !important;
+      }
+      .day-card-container .card-footer button {
+        padding: 0.35rem 0.75rem !important;
+        font-size: 0.78rem !important;
+      }
+    }
+
+    /* Vibrant Gradients for Daily Headers */
+    .header-gradient-Senin { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important; color: white !important; }
+    .header-gradient-Selasa { background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%) !important; color: white !important; }
+    .header-gradient-Rabu { background: linear-gradient(135deg, #10b981 0%, #047857 100%) !important; color: white !important; }
+    .header-gradient-Kamis { background: linear-gradient(135deg, #f97316 0%, #c2410c 100%) !important; color: white !important; }
+    .header-gradient-Jumat { background: linear-gradient(135deg, #ec4899 0%, #be185d 100%) !important; color: white !important; }
+    .header-gradient-Sabtu { background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important; color: white !important; }
+    .header-gradient-Minggu { background: linear-gradient(135deg, #475569 0%, #1e293b 100%) !important; color: white !important; }
+
+    /* Button Gradients to Match Headers */
+    .btn-gradient-Senin { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important; color: white !important; border: none !important; }
+    .btn-gradient-Selasa { background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%) !important; color: white !important; border: none !important; }
+    .btn-gradient-Rabu { background: linear-gradient(135deg, #10b981 0%, #047857 100%) !important; color: white !important; border: none !important; }
+    .btn-gradient-Kamis { background: linear-gradient(135deg, #f97316 0%, #c2410c 100%) !important; color: white !important; border: none !important; }
+    .btn-gradient-Jumat { background: linear-gradient(135deg, #ec4899 0%, #be185d 100%) !important; color: white !important; border: none !important; }
+    .btn-gradient-Sabtu { background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important; color: white !important; border: none !important; }
+    .btn-gradient-Minggu { background: linear-gradient(135deg, #475569 0%, #1e293b 100%) !important; color: white !important; border: none !important; }
+
+    .btn-gradient-Senin:hover, .btn-gradient-Selasa:hover, .btn-gradient-Rabu:hover, 
+    .btn-gradient-Kamis:hover, .btn-gradient-Jumat:hover, .btn-gradient-Sabtu:hover, .btn-gradient-Minggu:hover {
+        opacity: 0.9;
+        color: white !important;
+    }
+
+    /* Glassmorphism Badge */
+    .badge-glass {
+      background: rgba(255, 255, 255, 0.25) !important;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: white !important;
+      font-weight: 700;
+    }
+
+    /* Day Navigation Buttons Hover styling */
+    .nav-day-btn {
+        transition: all 0.2s ease !important;
+        border-color: #cbd5e1 !important;
+        color: #475569 !important;
+    }
+    .nav-day-btn:hover {
+        background-color: #f1f5f9 !important;
+        color: #0f172a !important;
+        border-color: #94a3b8 !important;
+    }
+    .nav-day-btn.btn-primary {
+        background: #206bc4 !important;
+        color: white !important;
+        border-color: #206bc4 !important;
+    }
+    .nav-day-btn.btn-primary:hover {
+        background: #1a569d !important;
+        color: white !important;
+        border-color: #1a569d !important;
+    }
+    /* Active button text color override to be always white */
+    .nav-day-btn[class*="btn-gradient-"] {
+        color: #ffffff !important;
+        border: none !important;
+    }
+</style>
+
+<div class="page-header d-print-none d-none d-md-block">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <h2 class="page-title">Jadwal Ronda</h2>
+        <div class="text-muted mt-1">Kelola regu ronda malam untuk setiap hari dalam seminggu</div>
+      </div>
+      <div class="col-auto ms-auto">
+        <button class="btn btn-outline-secondary" id="btn-cetak-manual">
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z" /></svg>
+          Cetak Absensi Manual
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    {% if flash %}
+      <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+        <div class="d-flex">
+          <div>
+            {{ flash.msg }}
+          </div>
+        </div>
+        <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+      </div>
+    {% endif %}
+
+    <!-- Mobile Header Actions -->
+    <div class="d-block d-md-none mb-3">
+        <button class="btn btn-primary w-100 py-3 border-0 shadow-sm" id="btn-cetak-manual-mobile" style="background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); border-radius: 12px; font-weight: bold;">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z" /></svg>
+            Cetak Absensi Manual
+        </button>
+    </div>
+
+    <!-- ROW JADWAL PER HARI -->
+    <div class="position-relative">
+      <div class="weekly-schedule-container">
+      {% for hari_nama in ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] %}
+        <div class="col-md-4 day-card-container" data-day="{{ hari_nama }}">
+          <div class="card card-premium shadow-sm border-0 d-flex flex-column" style="height: 100%; min-height: 250px;">
+            <div class="card-header border-0 d-flex align-items-center justify-content-between header-gradient-{{ hari_nama }} p-2" style="border-top-left-radius: 16px; border-top-right-radius: 16px;">
+              <!-- Slide Left Button in Header -->
+              <button class="btn btn-icon btn-link text-white p-0 border-0 btn-slide-prev d-md-none" style="width: 36px; height: 36px; opacity: 0.85;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 6l-6 6l6 6" /></svg>
+              </button>
+
+              <div class="text-center flex-fill py-1">
+                <h3 class="card-title fw-bold text-white mb-1 text-center w-100" style="font-size: 1.15rem; letter-spacing: 0.5px;">{{ hari_nama }}</h3>
+                <span class="badge badge-glass">{{ jadwal[hari_nama]|length }} Warga</span>
+              </div>
+
+              <!-- Slide Right Button in Header -->
+              <button class="btn btn-icon btn-link text-white p-0 border-0 btn-slide-next d-md-none" style="width: 36px; height: 36px; opacity: 0.85;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6l6 6l-6 6" /></svg>
+              </button>
+            </div>
+            
+            <div class="card-body p-0 flex-fill scrollable" style="max-height: 330px; overflow-y: auto;">
+              {% if jadwal[hari_nama] is not empty %}
+                <div class="list-group list-group-flush">
+                  {% for j in jadwal[hari_nama] %}
+                    <div class="list-group-item px-3 py-2 border-0 border-bottom border-light">
+                      <div class="d-flex align-items-center">
+                        <div class="avatar avatar-sm bg-blue-lt rounded-circle fw-bold me-3 text-primary" style="font-size: 0.75rem; width: 32px; height: 32px;">
+                          {{ j.nama_warga|slice(0, 2)|upper }}
+                        </div>
+                        <div class="text-truncate">
+                          <span class="font-weight-medium text-dark d-block mb-0 fw-bold" style="font-size: 0.85rem;">{{ j.nama_warga }}</span>
+                          <small class="text-secondary d-block text-truncate" style="font-size: 0.72rem;">{{ j.alamat }}{{ j.no_rumah ? ' No. ' ~ j.no_rumah : '' }}</small>
+                        </div>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="text-center py-5 text-muted">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-off mb-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                    <path d="M19.823 19.824a2 2 0 0 1 -1.823 1.176h-12a2 2 0 0 1 -2 -2v-12c0 -.552 .224 -1.052 .585 -1.413m3.415 -.587h8a2 2 0 0 1 2 2v8" />
+                    <line x1="3" y1="3" x2="21" y2="21" />
+                  </svg>
+                  <p class="mb-0 small">Belum ada warga dijadwalkan</p>
+                </div>
+              {% endif %}
+            </div>
+            
+            <div class="card-footer p-3 bg-white border-0" style="border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+              <button class="btn btn-primary w-100 btn-kelola shadow-sm btn-gradient-{{ hari_nama }}" data-hari="{{ hari_nama }}" data-warga="{{ jadwal[hari_nama]|json_encode|escape('html_attr') }}" style="border-radius: 10px; font-weight: bold; padding: 0.6rem 1rem;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7h-3a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-3" /><path d="M9 15h3l8.5 -8.5a1.5 1.5 0 0 0 -4 -4l-8.5 8.5v3" /><line x1="16" y1="5" x2="19" y2="8" /></svg>
+                Kelola Regu
+              </button>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+      </div>
+    </div>
+
+    <!-- Stationary Day Navigation Menu for Mobile -->
+    <div class="d-block d-md-none mt-3 pb-5 mb-4 p-3 bg-white border border-light rounded-4 shadow-sm">
+      <div class="text-center text-muted small fw-bold mb-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">NAVIGASI HARI</div>
+      <div class="row g-1 text-center justify-content-center">
+        {% for h_nav in ['Senin', 'Selasa', 'Rabu', 'Kamis'] %}
+          <div class="col-3">
+            <button class="btn btn-sm w-100 py-2 nav-day-btn btn-outline-secondary bg-white text-dark" data-nav-day="{{ h_nav }}" style="font-size: 0.75rem; border-radius: 8px;">
+              {{ h_nav }}
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="row g-1 text-center justify-content-center mt-1">
+        {% for h_nav in ['Jumat', 'Sabtu', 'Minggu'] %}
+          <div class="col-3">
+            <button class="btn btn-sm w-100 py-2 nav-day-btn btn-outline-secondary bg-white text-dark" data-nav-day="{{ h_nav }}" style="font-size: 0.75rem; border-radius: 8px;">
+              {{ h_nav }}
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL MANAGE JADWAL -->
+<div class="modal modal-blur fade" id="modal-jadwal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+    <form action="{{ base_url }}/keamanan/jadwal/simpan" method="POST" class="modal-content">
+      {{ csrf_field | raw }}
+      <input type="hidden" name="hari" id="form-hari">
+      <div class="modal-header">
+        <h5 class="modal-title">Kelola Regu - Hari <span id="modal-title-hari" class="fw-bold text-primary"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3">
+        <!-- Search bar inside modal -->
+        <div class="mb-3">
+          <input type="text" id="modal-search" class="form-control" placeholder="Cari nama warga..." oninput="filterWargaList()">
+        </div>
+        
+        <div class="form-label mb-2">Pilih Warga untuk Ronda:</div>
+        <div class="border rounded p-2 bg-light" style="max-height: 300px; overflow-y: auto;">
+          <div id="warga-list-container">
+            {% for w in list_warga %}
+              <label class="form-check py-1 border-bottom border-light warga-item" data-nama="{{ w.nama_warga|lower }}">
+                <input class="form-check-input warga-checkbox" type="checkbox" name="warga_ids[]" value="{{ w.id }}" id="chk-warga-{{ w.id }}">
+                <span class="form-check-label">
+                  <span class="font-weight-medium text-dark">{{ w.nama_warga }}</span>
+                  <small class="text-secondary d-block">{{ w.alamat }}{{ w.no_rumah ? ' No. ' ~ w.no_rumah : '' }}</small>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-primary ms-auto">
+            Simpan Jadwal
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+var scheduledWargaMap = {
+    {% for hari_nama, warga_list in jadwal %}
+        {% for j in warga_list %}
+            "{{ j.id_warga }}": "{{ hari_nama }}",
+        {% endfor %}
+    {% endfor %}
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Slide Buttons & Day Navigation (Matches Portal Warga)
+    const container = document.querySelector('.weekly-schedule-container');
+    const leftBtns = document.querySelectorAll('.btn-slide-prev');
+    const rightBtns = document.querySelectorAll('.btn-slide-next');
+    const navDayBtns = document.querySelectorAll('.nav-day-btn');
+
+    if (container) {
+        const getScrollAmount = () => {
+            const firstItem = container.querySelector('.day-card-container');
+            return firstItem ? firstItem.clientWidth + 16 : container.clientWidth * 0.8;
+        };
+
+        // Update active highlighted day navigation button with matching day gradient
+        const updateActiveNavButton = (dayName) => {
+            navDayBtns.forEach(btn => {
+                const btnDay = btn.getAttribute('data-nav-day');
+                // Remove all gradient classes and active styles first
+                btn.classList.remove(
+                    'btn-gradient-Senin', 'btn-gradient-Selasa', 'btn-gradient-Rabu',
+                    'btn-gradient-Kamis', 'btn-gradient-Jumat', 'btn-gradient-Sabtu', 'btn-gradient-Minggu',
+                    'btn-primary', 'text-white', 'fw-bold'
+                );
+                
+                if (btnDay === dayName) {
+                    btn.classList.remove('btn-outline-secondary', 'bg-white', 'text-dark');
+                    btn.classList.add(`btn-gradient-${dayName}`, 'text-white', 'fw-bold');
+                } else {
+                    btn.classList.add('btn-outline-secondary', 'bg-white', 'text-dark');
+                }
+            });
+        };
+
+        leftBtns.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                container.scrollBy({
+                    left: -getScrollAmount(),
+                    behavior: 'auto'
+                });
+            });
+        });
+
+        rightBtns.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                container.scrollBy({
+                    left: getScrollAmount(),
+                    behavior: 'auto'
+                });
+            });
+        });
+
+        navDayBtns.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetDay = this.getAttribute('data-nav-day');
+                const targetEl = container.querySelector(`.day-card-container[data-day="${targetDay}"]`);
+                if (targetEl) {
+                    container.scrollTo({
+                        left: targetEl.offsetLeft - container.offsetLeft,
+                        behavior: 'auto'
+                    });
+                    updateActiveNavButton(targetDay);
+                }
+            });
+        });
+
+        // Listen for scroll events to dynamically update active navigation button
+        container.addEventListener('scroll', function() {
+            const scrollLeft = container.scrollLeft;
+            const cardWidth = container.clientWidth;
+            if (cardWidth > 0) {
+                const activeIndex = Math.round(scrollLeft / cardWidth);
+                const cards = container.querySelectorAll('.day-card-container');
+                if (cards[activeIndex]) {
+                    const activeDay = cards[activeIndex].getAttribute('data-day');
+                    updateActiveNavButton(activeDay);
+                }
+            }
+        });
+        
+        // Auto Scroll to Today on Mobile
+        const indonesianDays = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const todayName = indonesianDays[new Date().getDay()];
+
+        if (window.innerWidth < 768) {
+            const initialDay = todayName || 'Senin';
+            const targetEl = container.querySelector(`.day-card-container[data-day="${initialDay}"]`);
+            if (targetEl) {
+                setTimeout(() => {
+                    container.scrollLeft = targetEl.offsetLeft - container.offsetLeft;
+                    updateActiveNavButton(initialDay);
+                }, 300);
+            } else {
+                updateActiveNavButton('Senin');
+            }
+        }
+    }
+
+    // Close button handlers
+    var closeButtons = document.querySelectorAll('[data-bs-dismiss="modal"]');
+    closeButtons.forEach(function(btn) {
+        btn.addEventListener('click', closeModal);
+    });
+    
+    // Backdrop click handler
+    document.addEventListener('click', function(e) {
+        if (e.target.id === 'modalBackdrop') {
+            closeModal();
+        }
+    });
+
+    // Kelola Regu click handler
+    var kelolaButtons = document.querySelectorAll('.btn-kelola');
+    kelolaButtons.forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var hari = this.getAttribute('data-hari');
+            var currentWarga = [];
+            try {
+                currentWarga = JSON.parse(this.getAttribute('data-warga') || '[]');
+            } catch (err) {
+                console.error("Error parsing warga data:", err);
+            }
+            openJadwalModal(hari, currentWarga);
+        });
+    });
+
+    // Cetak Absensi Manual click handler
+    var btnCetakManual = document.getElementById('btn-cetak-manual');
+    var btnCetakManualMobile = document.getElementById('btn-cetak-manual-mobile');
+    
+    var triggerCetakDialog = function(e) {
+        e.preventDefault();
+        Swal.fire({
+            title: 'Cetak Absensi Ronda Bulanan',
+            html: `
+                <div class="mb-3 text-start">
+                    <label class="form-label required">Bulan</label>
+                    <select id="swal-bulan" class="form-select">
+                        <option value="1">Januari</option>
+                        <option value="2">Februari</option>
+                        <option value="3">Maret</option>
+                        <option value="4">April</option>
+                        <option value="5">Mei</option>
+                        <option value="6">Juni</option>
+                        <option value="7">Juli</option>
+                        <option value="8">Agustus</option>
+                        <option value="9">September</option>
+                        <option value="10">Oktober</option>
+                        <option value="11">November</option>
+                        <option value="12">Desember</option>
+                    </select>
+                </div>
+                <div class="mb-3 text-start">
+                    <label class="form-label required">Tahun</label>
+                    <select id="swal-tahun" class="form-select">
+                        {% set curYear = 'now'|date('Y') %}
+                        <option value="{{ curYear - 1 }}">{{ curYear - 1 }}</option>
+                        <option value="{{ curYear }}" selected>{{ curYear }}</option>
+                        <option value="{{ curYear + 1 }}">{{ curYear + 1 }}</option>
+                    </select>
+                </div>
+            `,
+            showCancelButton: true,
+            confirmButtonText: 'Buka Cetak',
+            cancelButtonText: 'Batal',
+            didOpen: () => {
+                // Preselect current month
+                document.getElementById('swal-bulan').value = new Date().getMonth() + 1;
+            },
+            preConfirm: () => {
+                const bulan = document.getElementById('swal-bulan').value;
+                const tahun = document.getElementById('swal-tahun').value;
+                return { bulan: bulan, tahun: tahun };
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const { bulan, tahun } = result.value;
+                const url = "{{ base_url }}/keamanan/jadwal/cetak?bulan=" + bulan + "&tahun=" + tahun;
+                window.open(url, '_blank');
+            }
+        });
+    };
+
+    if (btnCetakManual) btnCetakManual.addEventListener('click', triggerCetakDialog);
+    if (btnCetakManualMobile) btnCetakManualMobile.addEventListener('click', triggerCetakDialog);
+});
+
+function openJadwalModal(hari, currentWarga) {
+    document.getElementById('form-hari').value = hari;
+    document.getElementById('modal-title-hari').innerText = hari;
+    document.getElementById('modal-search').value = '';
+    
+    // Uncheck all first
+    document.querySelectorAll('.warga-checkbox').forEach(function(chk) {
+        chk.checked = false;
+    });
+    
+    // Check current citizens scheduled
+    if (currentWarga && currentWarga.length > 0) {
+        currentWarga.forEach(function(w) {
+            var chk = document.getElementById('chk-warga-' + w.id_warga);
+            if (chk) {
+                chk.checked = true;
+            }
+        });
+    }
+
+    // Apply visibility filter based on schedule and search query
+    filterWargaList();
+
+    var modalElement = document.getElementById('modal-jadwal');
+    modalElement.classList.add('show');
+    modalElement.style.display = 'block';
+    document.body.classList.add('modal-open');
+    
+    // Create backdrop
+    var backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop fade show';
+    backdrop.id = 'modalBackdrop';
+    document.body.appendChild(backdrop);
+}
+
+function closeModal() {
+    var modalElement = document.getElementById('modal-jadwal');
+    modalElement.classList.remove('show');
+    modalElement.style.display = 'none';
+    document.body.classList.remove('modal-open');
+    
+    var backdrop = document.getElementById('modalBackdrop');
+    if (backdrop) {
+        backdrop.remove();
+    }
+}
+
+function filterWargaList() {
+    var query = document.getElementById('modal-search').value.toLowerCase();
+    var hari = document.getElementById('form-hari').value;
+    document.querySelectorAll('.warga-item').forEach(function(item) {
+        var name = item.getAttribute('data-nama') || '';
+        var chk = item.querySelector('.warga-checkbox');
+        var idWarga = chk ? chk.value : '';
+        var assignedDay = scheduledWargaMap[idWarga];
+        
+        var matchesSearch = name.includes(query);
+        var isAvailable = !assignedDay || assignedDay === hari;
+        
+        if (matchesSearch && isAvailable) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+/vendor/
+/.env
+/cookies.txt
+/scratch/
+/backups/

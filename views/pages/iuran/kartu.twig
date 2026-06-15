@@ -1,0 +1,116 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+{% import "macros/honorific.twig" as h %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Detail Pembayaran</div>
+        <h2 class="page-title">Kartu Iuran: {{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</h2>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+        <a href="#" onclick="cetakKartu('{{ warga.id }}'); return false;" class="btn btn-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z" /></svg>
+            Cetak Kartu Fisik
+        </a>
+        <a href="{{ base_url }}/iuran?tahun={{ tahun }}" class="btn btn-white">Kembali</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Tahun Anggaran {{ tahun }}</h3>
+            <div class="card-actions">
+                Nominal Iuran: <strong>Rp {{ warga.nominal_iuran|number_format(0,',','.') }}</strong> / bulan
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-vcenter">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="w-1 text-center">No</th>
+                        <th>Bulan</th>
+                        <th class="text-center">Status</th>
+                        <th>Tanggal Bayar</th>
+                        <th class="text-end">Jumlah</th>
+                        <th class="text-center d-print-none">Bukti</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for i in 1..12 %}
+                        {% set bayar = pembayaran[i] ?? null %}
+                        <tr>
+                            <td class="text-center">{{ i }}</td>
+                            <td class="fw-bold">{{ bulan_list[i] }}</td>
+                            <td class="text-center">
+                                {% if bayar %}
+                                    <span class="badge bg-success text-white">LUNAS</span>
+                                {% else %}
+                                    <span class="badge bg-secondary-lt">Belum</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ bayar ? bayar.tanggal_bayar|date('d F Y') : '-' }}
+                            </td>
+                            <td class="text-end">
+                                {% if bayar %}
+                                    {% if bayar.display_text %}
+                                        {{ bayar.display_text }}
+                                    {% elseif bayar.display_nominal > 0 %}
+                                        Rp {{ bayar.display_nominal|number_format(0,',','.') }}
+                                    {% else %}
+                                        Rp {{ bayar.jumlah_bayar|number_format(0,',','.') }}
+                                    {% endif %}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td class="text-center d-print-none">
+                                {% if bayar %}
+                                    <a href="{{ base_url }}/transaksi/bukti/{{ bayar.id_transaksi }}" target="_blank" class="btn btn-icon btn-ghost-primary btn-sm" title="Lihat Kuitansi">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z" /><line x1="9" y1="9" x2="10" y2="9" /><line x1="9" y1="13" x2="15" y2="13" /><line x1="9" y1="17" x2="15" y2="17" /></svg>
+                                    </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block js %}
+<script>
+function cetakKartu(wargaId) {
+    Swal.fire({
+        title: 'Cetak Kartu Iuran',
+        text: 'Masukkan Tahun Awal (untuk 4 tahun ke depan):',
+        input: 'number',
+        inputValue: new Date().getFullYear(),
+        showCancelButton: true,
+        confirmButtonText: 'Cetak',
+        cancelButtonText: 'Batal',
+        inputValidator: (value) => {
+            if (!value) {
+                return 'Tahun harus diisi!';
+            }
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            const tahun = result.value;
+            const url = "{{ base_url }}/iuran/cetak-kartu/" + wargaId + "?tahun=" + tahun;
+            window.open(url, '_blank');
+        }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,168 @@
+{% extends "portal/layout.twig" %}
+
+{% block css %}
+<style>
+  /* Premium UI Enhancements for Pertemuan Page */
+  .page-header-center {
+    text-align: center;
+  }
+  
+  .card-premium {
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+  }
+
+  .table-premium th {
+    background-color: #f8fafc;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.5px;
+    color: #64748b;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  
+  .table-premium td {
+    vertical-align: top;
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
+  }
+
+  .notulensi-box {
+    background: #f8fafc;
+    border-left: 3px solid #cbd5e1;
+    padding: 0.75rem 1rem;
+    border-radius: 0 8px 8px 0;
+    font-size: 0.85rem;
+    color: #475569;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.01);
+  }
+
+  /* Specific mobile table styling tuning */
+  @media (max-width: 767.98px) {
+    .table-responsive-mobile tr {
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+      padding: 1rem !important;
+      margin-bottom: 1rem !important;
+    }
+    .table-responsive-mobile td {
+      display: flex !important;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: flex-start;
+      padding: 0.5rem 0 !important;
+      border-bottom: 1px solid #f1f5f9 !important;
+    }
+    .table-responsive-mobile td:last-child {
+      border-bottom: none !important;
+      padding-bottom: 0 !important;
+    }
+    .table-responsive-mobile td::before {
+      margin-bottom: 0.25rem;
+      flex-shrink: 0;
+      width: 100%;
+      text-align: left;
+    }
+    .table-responsive-mobile td > span,
+    .table-responsive-mobile td > div {
+      text-align: left;
+      width: 100%;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl">
+
+    <div class="row row-cards">
+      {# Rapat List #}
+      <div class="col-12">
+        <div class="card card-premium">
+          <div class="card-header border-0 bg-transparent pt-4 px-4 pb-2">
+            <h3 class="card-title fw-bold mb-0">Riwayat & Jadwal Pertemuan</h3>
+          </div>
+          <div class="card-body p-0 mt-2">
+            <div class="table-responsive">
+              <table class="table table-premium table-responsive-mobile mb-0">
+                <thead class="bg-light">
+                  <tr>
+                    <th class="ps-md-4" style="width: 15%;">Tanggal</th>
+                    <th style="width: 25%;">Agenda & Status</th>
+                    <th style="width: 25%;">Waktu & Tempat</th>
+                    <th class="pe-md-4" style="width: 35%;">Hasil / Notulensi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for p in pertemuan %}
+                  <tr>
+                    {# Kolom 1: Tanggal #}
+                    <td data-label="Tanggal Rapat" class="ps-md-4">
+                      <div class="d-flex align-items-center gap-2">
+                        <div class="avatar avatar-sm bg-blue-lt text-blue rounded">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="icon m-0" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M11 15h1" /><path d="M12 15v3" /></svg>
+                        </div>
+                        <div>
+                          <div class="fw-bold text-dark">{{ p.tanggal_pertemuan | tanggal_indo }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    
+                    {# Kolom 2: Agenda & Status #}
+                    <td data-label="Agenda Rapat">
+                      <div class="fw-bold text-dark mb-1" style="font-size: 0.95rem;">{{ p.agenda }}</div>
+                      <div>
+                        <span class="badge px-2 py-1 {% if p.status == 'terjadwal' %}bg-warning-lt text-warning{% elseif p.status == 'selesai' %}bg-green-lt text-green{% else %}bg-red-lt text-red{% endif %}" style="font-size: 0.65rem;">
+                          {{ p.status | capitalize }}
+                        </span>
+                      </div>
+                    </td>
+
+                    {# Kolom 3: Waktu & Lokasi #}
+                    <td data-label="Waktu & Lokasi">
+                      <div class="d-flex align-items-center text-muted small mb-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M12 8l0 4l2 2" /></svg>
+                        Pukul {{ p.waktu_pertemuan | default('19:30') }} WIB
+                      </div>
+                      <div class="d-flex align-items-start text-muted small">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-2 mt-1 text-slate-400" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /><path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0z" /></svg>
+                        <span style="flex: 1; word-break: break-word;">{% if p.nama_warga %}Rumah Bp. {{ p.nama_warga }}{% else %}{{ p.lokasi_tambahan | default('Balai Warga') }}{% endif %}</span>
+                      </div>
+                    </td>
+                    
+                    {# Kolom 4: Notulensi #}
+                    <td data-label="Notulensi Rapat" class="pe-md-4">
+                      {% if p.notulensi %}
+                        <div class="notulensi-box">
+                          {{ p.notulensi | nl2br }}
+                        </div>
+                      {% else %}
+                        <div class="text-muted small d-flex align-items-center opacity-75">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-2" width="16" height="16" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M12 15h.01" /><path d="M12 19h.01" /><path d="M16 19h.01" /><path d="M20 19h.01" /><path d="M12 11v-2" /><path d="M12 5v-2" /><path d="M16 5v-2" /><path d="M20 5v-2" /></svg>
+                          <i>Belum ada catatan/notulensi.</i>
+                        </div>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="4" class="text-center py-5">
+                      <div class="text-muted d-flex flex-column align-items-center">
+                        <span class="avatar avatar-lg bg-slate-100 text-slate-400 rounded-circle mb-3">
+                          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-lg m-0" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M11 15h1" /><path d="M12 15v3" /></svg>
+                        </span>
+                        <div>Belum ada riwayat pertemuan warga yang tercatat.</div>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</div>
+{% endblock %}

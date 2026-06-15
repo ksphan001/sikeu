@@ -1,0 +1,295 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Laporan Keuangan</div>
+        <h2 class="page-title">{{ title|default('Setoran Denda Jaga') }}</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    {# Summary Cards - Compact on mobile #}
+    <div class="row row-cards mb-3">
+      <div class="col-4 col-lg-4">
+        <div class="card card-sm border-0 text-white" style="background: linear-gradient(135deg, #ff5e3a 0%, #ff2a68 100%);">
+          <div class="card-body p-2 p-lg-3">
+            <div class="d-flex align-items-center">
+              <span class="avatar avatar-sm d-none d-sm-flex me-2 border-0" style="background: rgba(255,255,255,0.2); color: #fff;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+              </span>
+              <div>
+                <div class="font-weight-bold" style="font-size: 0.85rem; color: #fff;">
+                  Rp {{ total_belum|number_format(0,',','.') }}
+                </div>
+                <div style="font-size: 0.72rem; color: rgba(255,255,255,0.85);">
+                  <span class="d-inline d-sm-none fw-bold">Belum</span>
+                  <span class="d-none d-sm-inline">Belum Diserahkan</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4 col-lg-4">
+        <div class="card card-sm border-0 text-white" style="background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);">
+          <div class="card-body p-2 p-lg-3">
+            <div class="d-flex align-items-center">
+              <span class="avatar avatar-sm d-none d-sm-flex me-2 border-0" style="background: rgba(255,255,255,0.2); color: #fff;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+              </span>
+              <div>
+                <div class="font-weight-bold" style="font-size: 0.85rem; color: #fff;">
+                  Rp {{ total_sudah|number_format(0,',','.') }}
+                </div>
+                <div style="font-size: 0.72rem; color: rgba(255,255,255,0.85);">
+                  <span class="d-inline d-sm-none fw-bold">Sudah</span>
+                  <span class="d-none d-sm-inline">Sudah Diserahkan</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4 col-lg-4">
+        <div class="card card-sm border-0 text-white" style="background: linear-gradient(135deg, #1ad6fd 0%, #1d62f0 100%);">
+          <div class="card-body p-2 p-lg-3">
+            <div class="d-flex align-items-center">
+              <span class="avatar avatar-sm d-none d-sm-flex me-2 border-0" style="background: rgba(255,255,255,0.2); color: #fff;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3v3m0 12v3" /><path d="M16.7 8a3 3 0 0 0 -2.7 -2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1 -2.7 -2" /></svg>
+              </span>
+              <div>
+                <div class="font-weight-bold" style="font-size: 0.85rem; color: #fff;">
+                  Rp {{ (total_belum + total_sudah)|number_format(0,',','.') }}
+                </div>
+                <div style="font-size: 0.72rem; color: rgba(255,255,255,0.85);">
+                  <span class="d-inline d-sm-none fw-bold">Total</span>
+                  <span class="d-none d-sm-inline">Total Diterima</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# Data Table/List #}
+    <form id="form-setoran" action="{{ base_url }}/laporan/setoran-denda/setor" method="POST" class="pb-5 mb-4">
+      {{ csrf_field | raw }}
+      <div class="card">
+        <div class="card-header d-flex align-items-center justify-content-between py-2">
+          <div class="d-flex align-items-center gap-2">
+            <input type="checkbox" class="form-check-input m-0 align-middle" id="check-all" title="Pilih semua">
+            <h3 class="card-title mb-0 d-none d-md-block">Daftar Transaksi Denda Jaga</h3>
+            <span class="text-muted d-md-none" style="font-size: 0.8rem;" id="selected-count">0 dipilih</span>
+          </div>
+          {# Desktop Buttons #}
+          <div class="d-none d-md-flex gap-2">
+            <button type="button" id="btn-print-setoran" class="btn btn-info btn-sm" disabled>
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+              Cetak Bukti
+            </button>
+            <button type="submit" id="btn-submit-setoran" class="btn btn-primary btn-sm" disabled>
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+              Tandai Diserahkan
+            </button>
+          </div>
+        </div>
+
+        {# DESKTOP VIEW (TABLE) #}
+        <div class="table-responsive d-none d-md-block">
+          <table class="table table-vcenter card-table table-striped">
+            <thead>
+              <tr>
+                <th class="w-1 text-center"></th>
+                <th>Tanggal</th>
+                <th>Pembayar (Warga)</th>
+                <th>Keterangan</th>
+                <th class="text-end">Jumlah</th>
+                <th class="text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in list_setoran %}
+              <tr>
+                <td class="text-center">
+                  <input type="checkbox" name="ids[]" value="{{ row.id }}" data-status="{{ row.status_setor }}" data-jumlah="{{ row.jumlah }}" class="form-check-input check-item">
+                </td>
+                <td>{{ row.tanggal|date('d/m/Y') }}</td>
+                <td><strong>{{ row.pihak_kedua }}</strong></td>
+                <td>
+                  <div class="text-wrap" style="max-width: 250px;">{{ row.keterangan }}</div>
+                </td>
+                <td class="text-end font-weight-bold">
+                  Rp {{ row.jumlah|number_format(0,',','.') }}
+                </td>
+                <td class="text-center">
+                  {% if row.status_setor == 'belum' %}
+                  <span class="badge bg-red-lt">Belum</span>
+                  {% else %}
+                  <span class="badge bg-success-lt">Sudah</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="6" class="text-center text-secondary py-4">
+                  Tidak ada data setoran denda jaga.
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {# MOBILE VIEW (COMPACT LIST) #}
+        <div class="d-md-none">
+          <div class="list-group list-group-flush">
+            {% for row in list_setoran %}
+            <label class="list-group-item py-2 px-3 d-flex align-items-start gap-2" for="chk-m-{{ row.id }}" style="cursor: pointer;">
+              <input type="checkbox" name="ids[]" value="{{ row.id }}" id="chk-m-{{ row.id }}" data-status="{{ row.status_setor }}" data-jumlah="{{ row.jumlah }}" class="form-check-input check-item mt-1 flex-shrink-0">
+              <div class="flex-grow-1 min-width-0">
+                <div class="d-flex align-items-center justify-content-between mb-1">
+                  <span class="fw-bold text-dark text-truncate" style="font-size: 0.88rem;">{{ row.pihak_kedua }}</span>
+                  {% if row.status_setor == 'belum' %}
+                  <span class="badge bg-red-lt ms-2 flex-shrink-0" style="font-size: 0.65rem;">Belum</span>
+                  {% else %}
+                  <span class="badge bg-success-lt ms-2 flex-shrink-0" style="font-size: 0.65rem;">Sudah</span>
+                  {% endif %}
+                </div>
+                <div class="d-flex align-items-center justify-content-between">
+                  <small class="text-secondary text-truncate" style="font-size: 0.75rem;">{{ row.tanggal|date('d/m/Y') }} · {{ row.keterangan }}</small>
+                  <span class="fw-bold text-dark flex-shrink-0 ms-2" style="font-size: 0.82rem;">{{ row.jumlah|number_format(0,',','.') }}</span>
+                </div>
+              </div>
+            </label>
+            {% else %}
+            <div class="text-center py-5 text-muted">
+              <p class="mb-0">Tidak ada data setoran denda jaga.</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      {# MOBILE STICKY FOOTER ACTION BAR #}
+      <div class="d-md-none fixed-bottom bg-white border-top shadow-lg p-2 d-flex gap-2" id="mobile-action-bar" style="display: none !important; z-index: 1030;">
+        <button type="button" id="btn-print-mobile" class="btn btn-info flex-fill btn-sm" disabled>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+          Cetak
+        </button>
+        <button type="submit" id="btn-submit-mobile" class="btn btn-primary flex-fill btn-sm" disabled>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+          Serahkan
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const checkAll = document.getElementById('check-all');
+    const checkboxes = document.querySelectorAll('.check-item');
+    const btnSubmit = document.getElementById('btn-submit-setoran');
+    const btnPrint = document.getElementById('btn-print-setoran');
+    const btnPrintMobile = document.getElementById('btn-print-mobile');
+    const btnSubmitMobile = document.getElementById('btn-submit-mobile');
+    const mobileBar = document.getElementById('mobile-action-bar');
+    const selectedCount = document.getElementById('selected-count');
+    const formSetoran = document.getElementById('form-setoran');
+
+    function updateButtonStates() {
+        const checkedBoxes = Array.from(checkboxes).filter(cb => cb.checked);
+        const anyChecked = checkedBoxes.length > 0;
+        const hasBelumChecked = checkedBoxes.some(cb => cb.getAttribute('data-status') === 'belum');
+
+        // Desktop buttons
+        if (btnPrint) btnPrint.disabled = !anyChecked;
+        if (btnSubmit) btnSubmit.disabled = !hasBelumChecked;
+
+        // Mobile buttons
+        if (btnPrintMobile) btnPrintMobile.disabled = !anyChecked;
+        if (btnSubmitMobile) btnSubmitMobile.disabled = !hasBelumChecked;
+
+        // Mobile action bar visibility
+        if (mobileBar) {
+            mobileBar.style.cssText = anyChecked 
+                ? 'z-index: 1030;' 
+                : 'display: none !important; z-index: 1030;';
+        }
+
+        // Selected count text
+        if (selectedCount) {
+            let totalSelected = 0;
+            checkedBoxes.forEach(cb => { totalSelected += parseInt(cb.getAttribute('data-jumlah') || 0); });
+            selectedCount.textContent = `${checkedBoxes.length} dipilih · Rp ${totalSelected.toLocaleString('id-ID')}`;
+        }
+    }
+
+    if (checkAll) {
+        checkAll.addEventListener('change', function() {
+            checkboxes.forEach(cb => { cb.checked = this.checked; });
+            updateButtonStates();
+        });
+    }
+
+    checkboxes.forEach(cb => {
+        cb.addEventListener('change', function() {
+            if (!this.checked && checkAll) {
+                checkAll.checked = false;
+            } else if (checkAll && Array.from(checkboxes).every(cb => cb.checked)) {
+                checkAll.checked = true;
+            }
+            updateButtonStates();
+        });
+    });
+
+    function doPrint() {
+        const checkedBoxes = Array.from(checkboxes).filter(cb => cb.checked);
+        if (checkedBoxes.length === 0) return;
+        const queryParams = checkedBoxes.map(cb => `ids[]=${cb.value}`).join('&');
+        const printUrl = `{{ base_url }}/laporan/setoran-denda/cetak?${queryParams}`;
+        window.open(printUrl, '_blank');
+    }
+
+    function doSubmit(e) {
+        e.preventDefault();
+        Swal.fire({
+            title: 'Konfirmasi Penyerahan',
+            text: "Tandai transaksi terpilih sebagai sudah diserahkan ke seksi keamanan?",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Ya, Diserahkan',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                formSetoran.submit();
+            }
+        });
+    }
+
+    if (btnPrint) btnPrint.addEventListener('click', doPrint);
+    if (btnPrintMobile) btnPrintMobile.addEventListener('click', doPrint);
+    if (formSetoran) formSetoran.addEventListener('submit', doSubmit);
+});
+</script>
+{% endblock %}

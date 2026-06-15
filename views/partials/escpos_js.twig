@@ -1,0 +1,189 @@
+<script>
+/**
+ * Simple ESC/POS Builder for RawBT
+ * Handles basic command generation and Base64 encoding.
+ */
+class EscPosBuilder {
+    constructor() {
+        this.buffer = [];
+    }
+
+    // Initialize printer
+    init() {
+        this.buffer.push(0x1B, 0x40); // ESC @
+        return this;
+    }
+
+    // Align: 'left', 'center', 'right'
+    align(align) {
+        let n = 0;
+        if (align === 'center') n = 1;
+        if (align === 'right') n = 2;
+        this.buffer.push(0x1B, 0x61, n); // ESC a n
+        return this;
+    }
+
+    // Font selection (A or B)
+    font(type) {
+        // 0 or 'A' for Font A (Default, larger)
+        // 1 or 'B' for Font B (Smaller)
+        let n = 0;
+        if (type === 'B' || type === 1) n = 1;
+        this.buffer.push(0x1B, 0x4D, n); // ESC M n
+        return this;
+    }
+
+    // Text with encoding
+    text(str) {
+        if (!str) return this;
+        for (let i = 0; i < str.length; i++) {
+            this.buffer.push(str.charCodeAt(i));
+        }
+        return this;
+    }
+
+    // Text literal with newline
+    textLine(str) {
+        this.text(str);
+        this.feed(1);
+        return this;
+    }
+
+    // Feed n lines
+    feed(n = 1) {
+        for (let i = 0; i < n; i++) {
+            this.buffer.push(0x0A); // LF
+        }
+        return this;
+    }
+
+    // Set text size (1-8)
+    size(width, height) {
+        let w = (width || 1) - 1;
+        let h = (height || 1) - 1;
+        let n = (w << 4) | h;
+        this.buffer.push(0x1D, 0x21, n); // GS ! n
+        return this;
+    }
+
+    // Bold text
+    bold(enable) {
+        this.buffer.push(0x1B, 0x45, enable ? 1 : 0); // ESC E n
+        return this;
+    }
+
+    // Double Strike (Thicker)
+    doubleStrike(enable) {
+        this.buffer.push(0x1B, 0x47, enable ? 1 : 0); // ESC G n
+        return this;
+    }
+
+    // Two Column Text (Left ... Right) with robust wrapping
+    textTwoCol(left, right, width = 32) {
+        let l = left.toString().trim();
+        let r = right.toString().trim();
+        
+        let words = l.split(' ');
+        let lines = [];
+        let currentLine = '';
+        
+        words.forEach(word => {
+            if ((currentLine + (currentLine === '' ? '' : ' ') + word).length <= width) {
+                currentLine += (currentLine === '' ? '' : ' ') + word;
+            } else {
+                if (currentLine !== '') {
+                    lines.push(currentLine);
+                }
+                while (word.length > width) {
+                    lines.push(word.slice(0, width));
+                    word = word.slice(width);
+                }
+                currentLine = word;
+            }
+        });
+        if (currentLine !== '') {
+            lines.push(currentLine);
+        }
+        
+        if (lines.length === 0) {
+            lines.push('');
+        }
+        
+        // Print all lines except the last one
+        for (let i = 0; i < lines.length - 1; i++) {
+            this.textLine(lines[i]);
+        }
+        
+        // Handle the last line and the right text
+        let lastLine = lines[lines.length - 1];
+        let spaces = width - lastLine.length - r.length;
+        if (spaces >= 0) {
+            let pad = ' '.repeat(spaces);
+            this.textLine(lastLine + pad + r);
+        } else {
+            this.textLine(lastLine);
+            let pad = ' '.repeat(width - r.length);
+            this.textLine(pad + r);
+        }
+        
+        return this;
+    }
+
+    // Underline
+    underline(enable) {
+        this.buffer.push(0x1B, 0x2D, enable ? 1 : 0); // ESC - n
+        return this;
+    }
+    
+    // Draw a separator line
+    line(char = '-', length = 32) {
+        let str = char.repeat(length);
+        this.textLine(str);
+        return this;
+    }
+
+    // Cut paper
+    cut() {
+        this.buffer.push(0x1D, 0x56, 66, 0); // GS V m n
+        return this;
+    }
+
+    // Print QR Code
+    qrcode(data) {
+        if (!data) return this;
+        // 1. Set QR module size (typically 3 to 8, let's use 6 for standard size)
+        this.buffer.push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x43, 0x06);
+        // 2. Set error correction level (level 48 to 51: 48=L, 49=M, 50=Q, 51=H)
+        this.buffer.push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x45, 0x30); // Level L
+        // 3. Store data in symbol area
+        let len = data.length + 3;
+        let pL = len & 0xFF;
+        let pH = (len >> 8) & 0xFF;
+        this.buffer.push(0x1D, 0x28, 0x6B, pL, pH, 0x31, 0x50, 0x30);
+        for (let i = 0; i < data.length; i++) {
+            this.buffer.push(data.charCodeAt(i));
+        }
+        // 4. Print the QR symbol
+        this.buffer.push(0x1D, 0x28, 0x6B, 0x03, 0x00, 0x31, 0x51, 0x30);
+        return this;
+    }
+
+    // Get Base64 for RawBT
+    getBase64() {
+        let binary = '';
+        let bytes = new Uint8Array(this.buffer);
+        let len = bytes.byteLength;
+        for (let i = 0; i < len; i++) {
+            binary += String.fromCharCode(bytes[i]);
+        }
+        return window.btoa(binary);
+    }
+    
+    // Open in RawBT
+    print() {
+        let base64 = this.getBase64();
+        let url = 'rawbt:base64,' + base64;
+        window.location.href = url;
+    }
+}
+</script>

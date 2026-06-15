@@ -1,0 +1,186 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <h2 class="page-title">Manajemen Kegiatan</h2>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+        <div class="btn-list">
+             <!-- Mobile Add (Square) -->
+             <a href="#" class="btn btn-primary btn-icon d-sm-none" data-bs-toggle="modal" data-bs-target="#modal-kegiatan">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+             </a>
+
+             <a href="#" class="btn btn-primary d-none d-sm-inline-block" data-bs-toggle="modal" data-bs-target="#modal-kegiatan">
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+              Buat Kegiatan Baru
+            </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <div class="row row-cards pb-5 mb-4">
+        {% for item in kegiatan %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card card-stacked">
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="subheader">
+                            {% if item.status == 'rencana' %}
+                                <span class="badge text-white bg-secondary">Rencana</span>
+                            {% elseif item.status == 'berjalan' %}
+                                <span class="badge text-white bg-blue">Berjalan</span>
+                            {% elseif item.status == 'selesai' %}
+                                <span class="badge text-white bg-green">Selesai</span>
+                            {% else %}
+                                <span class="badge text-white bg-red">Batal</span>
+                            {% endif %}
+                        </div>
+                        <div class="ms-auto lh-1">
+                            <div class="dropdown">
+                                <a href="#" class="btn btn-ghost-secondary btn-icon btn-sm" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end">
+                                    <a class="dropdown-item" href="{{ base_url }}/kegiatan/detail/{{ item.id }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><rect x="9" y="3" width="6" height="4" rx="2" /><path d="M9 14l2 2l4 -4" /></svg>
+                                        Detail & Laporan
+                                    </a>
+                                    <a class="dropdown-item text-danger" href="#" onclick="confirmDelete('{{ base_url }}/kegiatan/hapus/{{ item.id }}')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                        Hapus
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h3 class="card-title">
+                        <a href="{{ base_url }}/kegiatan/detail/{{ item.id }}" class="text-reset">{{ item.nama_kegiatan }}</a>
+                    </h3>
+                    <div class="text-muted mb-3">
+                        📅 {{ item.tanggal_mulai|date('d M Y') }} - {{ item.tanggal_selesai|date('d M Y') }}
+                    </div>
+                    <div class="mb-3">
+                        <div class="row">
+                            <div class="col-6">
+                                <div class="subheader">Anggaran</div>
+                                <div class="h3 mb-0">Rp {{ item.anggaran|number_format(0,',','.') }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="subheader">Realisasi (Keluar)</div>
+                                <div class="h3 mb-0 text-red">Rp {{ item.realisasi|number_format(0,',','.') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% set persentase = item.anggaran > 0 ? (item.realisasi / item.anggaran) * 100 : 0 %}
+                    <div class="progress progress-sm">
+                        <div class="progress-bar bg-primary" style="width: {{ persentase }}%" role="progressbar"></div>
+                    </div>
+                    <small class="text-muted">Terserap {{ persentase|number_format(1) }}%</small>
+
+                </div>
+                <div class="card-footer">
+                    <a href="{{ base_url }}/kegiatan/detail/{{ item.id }}" class="btn btn-ghost-primary w-100">Buka Dashboard Kegiatan</a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+             <div class="empty">
+                <div class="empty-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="9" y1="10" x2="9.01" y2="10" /><line x1="15" y1="10" x2="15.01" y2="10" /><path d="M9.5 15a3.5 3.5 0 0 0 5 0" /></svg>
+                </div>
+                <p class="empty-title">Belum ada kegiatan</p>
+                <p class="empty-subtitle text-muted">Buat kegiatan atau proyek baru untuk mulai mencatat keuangan khusus.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH -->
+<div class="modal modal-blur fade" id="modal-kegiatan" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form action="{{ base_url }}/kegiatan/simpan" method="POST" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Buat Kegiatan Baru</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label">Nama Kegiatan</label>
+            <input type="text" name="nama_kegiatan" class="form-control" required placeholder="Cth: 17 Agustus 2025">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Ketua Panitia</label>
+            <input type="text" name="ketua_panitia" class="form-control" placeholder="Nama Penanggung Jawab">
+        </div>
+        <div class="row">
+            <div class="col-6">
+                <div class="mb-3">
+                    <label class="form-label">Tanggal Mulai</label>
+                    <input type="date" name="tanggal_mulai" class="form-control" required value="{{ 'now'|date('Y-m-d') }}">
+                </div>
+            </div>
+            <div class="col-6">
+                 <div class="mb-3">
+                    <label class="form-label">Tanggal Selesai</label>
+                    <input type="date" name="tanggal_selesai" class="form-control" required>
+                </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Rencana Anggaran (Rp)</label>
+            <input type="number" name="anggaran" class="form-control" required value="0">
+        </div>
+         <div class="mb-3">
+            <label class="form-label">Keterangan</label>
+            <textarea name="keterangan" class="form-control" rows="3"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+    function confirmDelete(url) {
+        Swal.fire({
+            title: 'Hapus Kegiatan?',
+            text: "Data kegiatan beserta seluruh transaksinya mungkin akan terhapus atau tidak valid. Tindakan ini tidak dapat dibatalkan!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = url;
+            }
+        });
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% macro sapaan(jk, kawin) -%}
+    {%- if global_p.use_honorific == '1' -%}
+        {%- set s_kawin = kawin|lower -%}
+        {%- if jk == 'L' -%}
+            {%- if s_kawin in ['kawin', 'menikah', 'cerai hidup', 'cerai mati'] -%}{{ global_p.h_pria_menikah|default('Bp.') }} {% else %}{{ global_p.h_pria_single|default('Sdr.') }} {% endif -%}
+        {%- elseif jk == 'P' -%}
+            {%- if s_kawin in ['kawin', 'menikah', 'cerai hidup', 'cerai mati'] -%}{{ global_p.h_wanita_menikah|default('Ibu') }} {% else %}{{ global_p.h_wanita_single|default('Sdri.') }} {% endif -%}
+        {%- endif -%}
+    {%- endif -%}
+{%- endmacro %}

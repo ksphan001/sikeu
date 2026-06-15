@@ -1,0 +1,201 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Detail Kegiatan</div>
+        <h2 class="page-title">{{ p.nama_kegiatan }}</h2>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+         <div class="btn-list">
+             <a href="{{ base_url }}/kegiatan" class="btn btn-secondary">Kembali</a>
+             <a href="{{ base_url }}/kegiatan/cetak/{{ p.id }}" target="_blank" class="btn btn-info">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                Cetak Laporan
+             </a>
+             <a href="#" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-edit">
+                Edit Kegiatan
+             </a>
+         </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <!-- RINGKASAN -->
+    <div class="row row-cards mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <span class="bg-blue text-white avatar">ANG</span>
+                        </div>
+                        <div class="col">
+                            <div class="font-weight-medium">Rp {{ p.anggaran|number_format(0,',','.') }}</div>
+                            <div class="text-muted">Rencana Anggaran</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+         <div class="col-sm-6 col-lg-3">
+            <div class="card card-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <span class="bg-green text-white avatar">+</span>
+                        </div>
+                        <div class="col">
+                            <div class="font-weight-medium">Rp {{ laporan.total_masuk|number_format(0,',','.') }}</div>
+                            <div class="text-muted">Pemasukan (Donasi/Kas)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+         <div class="col-sm-6 col-lg-3">
+            <div class="card card-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <span class="bg-red text-white avatar">-</span>
+                        </div>
+                        <div class="col">
+                            <div class="font-weight-medium">Rp {{ laporan.total_keluar|number_format(0,',','.') }}</div>
+                            <div class="text-muted">Pengeluaran Realisasi</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+         <div class="col-sm-6 col-lg-3">
+            <div class="card card-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <span class="bg-yellow text-white avatar">=</span>
+                        </div>
+                        <div class="col">
+                            {% set sisa = laporan.total_masuk - laporan.total_keluar %}
+                            {% set sisa_anggaran = p.anggaran - laporan.total_keluar %}
+                            <div class="font-weight-medium">Rp {{ sisa_anggaran|number_format(0,',','.') }}</div>
+                            <div class="text-muted">Sisa Anggaran</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABEL TRANSAKSI -->
+    <div class="card pb-5 mb-4">
+        <div class="card-header">
+            <h3 class="card-title">Riwayat Transaksi Kegiatan</h3>
+             <div class="card-actions">
+                 <small class="text-muted">Untuk menambah transaksi, gunakan menu "Transaksi Baru" dan pilih kegiatan ini.</small>
+             </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-vcenter card-table">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Keterangan</th>
+                        <th>Masuk</th>
+                        <th>Keluar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transaksi %}
+                    <tr>
+                        <td>{{ t.tanggal|date('d/m/Y') }}</td>
+                        <td>
+                            <div>{{ t.keterangan }}</div>
+                            <div class="small text-muted">{{ t.no_bukti }}</div>
+                        </td>
+                        <td class="text-green text-end">{{ t.jenis == 'debit' ? 'Rp ' ~ t.jumlah|number_format(0,',','.') : '-' }}</td>
+                        <td class="text-red text-end">{{ t.jenis == 'kredit' ? 'Rp ' ~ t.jumlah|number_format(0,',','.') : '-' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="text-center p-4">Belum ada transaksi tercatat untuk kegiatan ini.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL EDIT -->
+<div class="modal modal-blur fade" id="modal-edit" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <form action="{{ base_url }}/kegiatan/update/{{ p.id }}" method="POST" class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Edit Kegiatan</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label">Nama Kegiatan</label>
+            <input type="text" name="nama_kegiatan" class="form-control" required value="{{ p.nama_kegiatan }}">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Ketua Panitia</label>
+            <input type="text" name="ketua_panitia" class="form-control" value="{{ p.ketua_panitia }}" placeholder="Nama Penanggung Jawab">
+        </div>
+        <div class="row">
+            <div class="col-6">
+                <div class="mb-3">
+                    <label class="form-label">Tanggal Mulai</label>
+                    <input type="date" name="tanggal_mulai" class="form-control" required value="{{ p.tanggal_mulai }}">
+                </div>
+            </div>
+            <div class="col-6">
+                 <div class="mb-3">
+                    <label class="form-label">Tanggal Selesai</label>
+                    <input type="date" name="tanggal_selesai" class="form-control" required value="{{ p.tanggal_selesai }}">
+                </div>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Rencana Anggaran (Rp)</label>
+            <input type="number" name="anggaran" class="form-control" required value="{{ p.anggaran }}">
+        </div>
+         <div class="mb-3">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option value="rencana" {{ p.status == 'rencana' ? 'selected' : '' }}>Rencana</option>
+                <option value="berjalan" {{ p.status == 'berjalan' ? 'selected' : '' }}>Berjalan</option>
+                <option value="selesai" {{ p.status == 'selesai' ? 'selected' : '' }}>Selesai</option>
+                <option value="batal" {{ p.status == 'batal' ? 'selected' : '' }}>Batal</option>
+            </select>
+        </div>
+         <div class="mb-3">
+            <label class="form-label">Keterangan</label>
+            <textarea name="keterangan" class="form-control" rows="3">{{ p.keterangan }}</textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

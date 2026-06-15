@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan {{ program.nama_program }}</title>
+    {% import "macros/honorific.twig" as h %}
+    <style>
+        /* Reset & Base */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman F4 */
+        .page-sheet {
+            width: 215mm;
+            min-height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- LAYOUT HEADER / KOP --- */
+        .kop-container {
+            position: relative;
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .logo { position: absolute; left: 0; top: 50%; transform: translateY(-50%); max-width: 80px; max-height: 80px; }
+
+        .kop-text { text-align: center; width: 100%; padding-left: 90px; padding-right: 10px; }
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* TITLE */
+        .judul-container { text-align: center; margin-bottom: 20px; }
+        .judul-laporan { font-weight: bold; font-size: 12pt; text-decoration: underline; text-transform: uppercase; margin-bottom: 5px; }
+        .meta-info { font-size: 10pt; }
+
+        /* TABLE */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10pt; }
+        th, td { border: 1px solid #000; padding: 4px 6px; vertical-align: middle; }
+        th { background-color: #f2f2f2; text-align: center; font-weight: bold; }
+
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-bold { font-weight: bold; }
+
+        /* RECAP BOX */
+        .recap-box { border: 1px solid #000; padding: 10px; margin-bottom: 20px; background: #fafafa; font-size: 10pt; }
+
+        /* SIGNATURES */
+        .ttd-container { width: 100%; margin-top: 30px; display: table; page-break-inside: avoid; }
+        .ttd-box { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 70px; }
+
+        /* UTILITY */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+        .btn-close { background: #6c757d; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            /* Reset padding container, biarkan @page menangani margin kertas asli */
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            /* Margin aman F4 */
+            @page { size: 215mm 330mm; margin: 10mm 15mm 20mm 15mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak (F4)</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn btn-close">Tutup</button>
+        <br><br>
+        <small>Preview Layout: Kertas F4.</small>
+    </div>
+
+    <div class="page-sheet">
+        <!-- KOP -->
+        <div class="kop-container">
+            {% if p.logo_path %}
+                <img src="{{ base_url }}/{{ p.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ p.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ p.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ p.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ p.nama_rt|default('RT. 02/RW. 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <div class="judul-container">
+            <div class="judul-laporan">LAPORAN IURAN KHUSUS</div>
+            <div class="meta-info">
+                Program: {{ program.nama_program|upper }} <br>
+                Iuran Wajib: Rp {{ program.nominal_per_warga|number_format(0,',','.') }}
+            </div>
+        </div>
+
+        <!-- RECAP BOX -->
+        <div class="recap-box">
+             {% set total_terima = 0 %}
+            {% set count_lunas = 0 %}
+            {% set count_belum = 0 %}
+            
+            {% for row in list_peserta %}
+                {% if row.jumlah_bayar > 0 %}
+                    {% set total_terima = total_terima + row.jumlah_bayar %}
+                    {% set count_lunas = count_lunas + 1 %}
+                {% else %}
+                    {% set count_belum = count_belum + 1 %}
+                {% endif %}
+            {% endfor %}
+            
+            <strong>Rekapitulasi:</strong><br>
+            <table style="width: auto; border: none; margin: 5px 0 0 0;">
+                <tr>
+                    <td style="border: none; padding: 2px 10px 2px 0;">Sudah Membayar</td>
+                    <td style="border: none; padding: 2px;">: {{ count_lunas }} warga</td>
+                </tr>
+                <tr>
+                    <td style="border: none; padding: 2px 10px 2px 0;">Belum Membayar</td>
+                    <td style="border: none; padding: 2px;">: {{ count_belum }} warga</td>
+                </tr>
+                <tr>
+                    <td style="border: none; padding: 2px 10px 2px 0;">Total Dana Terkumpul</td>
+                    <td style="border: none; padding: 2px; font-weight: bold;">: Rp {{ total_terima|number_format(0,',','.') }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th width="5%">No</th>
+                    <th>Nama Warga</th>
+                    <th>Alamat</th>
+                    <th>Status</th>
+                    <th>Tanggal Bayar</th>
+                    <th width="15%">Jumlah</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in list_peserta %}
+                    <tr>
+                        <td class="text-center">{{ loop.index }}</td>
+                        <td>{{ h.sapaan(row.jenis_kelamin, row.status_perkawinan) }}{{ row.nama_warga }}</td>
+                        <td>{{ row.alamat }} {{ row.no_rumah ? 'No. '~row.no_rumah : '' }}</td>
+                        <td class="text-center text-bold" style="color: {{ row.jumlah_bayar > 0 ? 'black' : 'red' }}">
+                            {{ row.jumlah_bayar > 0 ? 'LUNAS' : 'BELUM' }}
+                        </td>
+                        <td class="text-center">
+                            {{ row.tanggal_bayar ? row.tanggal_bayar|date('d/m/Y') : '-' }}
+                        </td>
+                        <td class="text-right">
+                            {{ row.jumlah_bayar > 0 ? row.jumlah_bayar|number_format(0,',','.') : '-' }}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center">- Tidak ada data peserta -</td></tr>
+                {% endfor %}
+                
+                <!-- TOTAL DI AKHIR TABLE ROW (Agar tidak berulang tiap halaman) -->
+                <tr>
+                    <td colspan="5" class="text-right text-bold" style="background: #eee;">TOTAL DANA TERKUMPUL</td>
+                    <td class="text-right text-bold" style="background: #eee;">{{ total_terima|number_format(0,',','.') }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="ttd-container">
+            <div class="ttd-box">
+                <p>Mengetahui,<br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ p.nama_ketua_rt|default('....................') }})</u></strong></p>
+            </div>
+            <div class="ttd-box">
+                <p>{{ p.kota_saja|default('Semarang') }}, {{ "now"|date("Y-m-d")|tanggal_indo }}<br>Bendahara RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ p.nama_bendahara|default('....................') }})</u></strong></p>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

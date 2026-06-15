@@ -1,0 +1,629 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Keuangan</div>
+        <h2 class="page-title">Rekonsiliasi Kas</h2>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {# Sub-navigasi Tab Keuangan di Mobile #}
+    <ul class="nav nav-tabs nav-fill mb-3 d-lg-none finance-mobile-tabs">
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/transaksi" {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4z" /></svg>
+          Riwayat Transaksi
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/laporan/periode{% if user.user_role == 'keamanan' %}?id_kas=2{% endif %}" {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" /></svg>
+          Laporan
+        </a>
+      </li>
+      {% if user.user_role == 'keamanan' %}
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'denda_jaga' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/keamanan/denda" {% if active_menu == 'denda_jaga' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+          Denda
+        </a>
+      </li>
+      {% endif %}
+      {% if user.user_role != 'keamanan' %}
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'bantu_hitung' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/bantu-hitung" {% if active_menu == 'bantu_hitung' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 13.5l4 -4" /><path d="M16 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7.5 10.5l4 4" /><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 7.5l-4 4" /></svg>
+          Rekon Kas
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+
+    {% if flash_success %}
+    <div class="alert alert-success alert-dismissible" role="alert">
+      <div class="d-flex">
+        <div>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+        </div>
+        <div>
+          {{ flash_success }}
+        </div>
+      </div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <form action="{{ base_url }}/bantu-hitung/simpan" method="POST" id="form-rekon" onsubmit="prepareSubmit()">
+      
+      {# Hidden Inputs for Storage #}
+      <input type="hidden" name="total_sistem" id="input-total-sistem" value="{{ total_saldo_sistem }}">
+      <input type="hidden" name="total_bank" id="input-total-bank">
+      <input type="hidden" name="total_fisik" id="input-total-fisik">
+      <input type="hidden" name="detail_bank" id="input-detail-bank">
+      <input type="hidden" name="detail_cash" id="input-detail-cash">
+
+      <div class="row row-cards">
+        
+        {# KOLOM KIRI: INPUT DATA #}
+        <div class="col-lg-8">
+          
+          {# SECTION 1: UANG DI BANK #}
+          <div class="card mb-3">
+            <div class="card-header">
+              <h3 class="card-title">1. Uang di Bank / Rekening</h3>
+              <div class="card-actions">
+                <button type="button" class="btn btn-sm btn-primary d-none d-sm-inline-block" onclick="addBankRow()">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-plus" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
+                  Tambah Bank
+                </button>
+                 <button type="button" class="btn btn-primary btn-icon d-sm-none" onclick="addBankRow()">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-plus" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
+                </button>
+              </div>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-vcenter card-table" id="table-bank">
+                  <thead>
+                    <tr>
+                      <th>Nama Bank</th>
+                      <th class="d-none d-md-table-cell">No. Rekening (Opsional)</th>
+                      <th width="200">Nominal (Rp)</th>
+                      <th width="50"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="bank-rows">
+                    {# Rows will be injected by JS #}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card-footer">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Total Uang di Bank:</span>
+                <span class="fw-bold fs-3" id="total-bank-display">Rp 0</span>
+              </div>
+            </div>
+          </div>
+
+          {# SECTION 2: UANG FISIK / CASH #}
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">2. Uang Tunai / Fisik (Cash)</h3>
+              <div class="card-actions">
+                  <button type="button" class="btn btn-sm btn-ghost-secondary d-none d-sm-inline-block" onclick="resetCash()">Reset 0</button>
+                   <button type="button" class="btn btn-icon btn-ghost-secondary d-sm-none" onclick="resetCash()" title="Reset">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg>
+                   </button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row g-3">
+                
+                {% set denominations = [
+                  {'val': 100000, 'label': '100.000'},
+                  {'val': 50000, 'label': '50.000'},
+                  {'val': 20000, 'label': '20.000'},
+                  {'val': 10000, 'label': '10.000'},
+                  {'val': 5000, 'label': '5.000'},
+                  {'val': 2000, 'label': '2.000'},
+                  {'val': 1000, 'label': '1.000'}
+                ] %}
+
+                {% for d in denominations %}
+                <div class="col-md-6">
+                  <div class="row align-items-center">
+                    <div class="col-4">
+                      <span class="badge bg-green-lt w-100">Rp {{ d.label }}</span>
+                    </div>
+                    <div class="col-4">
+                      <input type="number" class="form-control text-center cash-qty" id="qty-{{ d.val }}" data-val="{{ d.val }}" placeholder="Lembar" min="0" oninput="calculateTotal()">
+                    </div>
+                    <div class="col-4 text-end">
+                      <span class="text-muted cash-subtotal" id="sub-{{ d.val }}">Rp 0</span>
+                    </div>
+                  </div>
+                </div>
+                {% endfor %}
+
+                <div class="col-12"><hr class="my-2"></div>
+
+                {# Koin / Receh Lainnya #}
+                <div class="col-md-12">
+                  <div class="row align-items-center">
+                    <div class="col-4">
+                      <span class="badge bg-secondary-lt w-100">Uang Logam / Receh</span>
+                    </div>
+                    <div class="col-8">
+                      <div class="input-group">
+                        <span class="input-group-text">Rp</span>
+                        <input type="number" class="form-control text-end" id="cash-coin" value="0" min="0" placeholder="Total Nominal Koin" oninput="calculateTotal()">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+            <div class="card-footer">
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold">Total Uang Fisik:</span>
+                <span class="fw-bold fs-3" id="total-cash-display">Rp 0</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        {# KOLOM KANAN: SUMMARY #}
+        <div class="col-lg-4 pb-5 mb-4">
+          <div class="card card-active sticky-top" style="top: 20px; z-index: 1;">
+            <div class="card-body">
+              <h3 class="card-title text-secondary">Ringkasan Perhitungan</h3>
+              {% if saved_data.updated_at %}
+              <div class="text-muted small mb-3">
+                Disimpan: <strong>{{ saved_data.updated_at|date("Y-m-d")|tanggal_indo }} {{ saved_data.updated_at|date("H:i") }}</strong>
+              </div>
+              {% endif %}
+              
+              <div class="row row-cards mb-3">
+                <div class="col-6">
+                  <label class="small text-muted">Saldo Sistem</label>
+                  <div class="fs-2 fw-bold" id="system-balance" data-val="{{ total_saldo_sistem }}">
+                     Rp {{ total_saldo_sistem|number_format(0, ',', '.') }}
+                  </div>
+                </div>
+                <div class="col-6 text-end">
+                   <label class="small text-muted">Total Fisik</label>
+                   <div class="fs-2 fw-bold text-blue" id="summary-total-assets">Rp 0</div>
+                </div>
+              </div>
+
+              <div class="text-center mb-4">
+                 <div id="diff-status" class="badge text-white bg-success d-block w-100 py-2 mb-2">COCOK / BALANCE</div>
+                 <div id="diff-display" class="fs-2 fw-bold text-success">
+                   Rp 0
+                 </div>
+                 <div class="small text-muted">Selisih (Aset - Sistem)</div>
+              </div>
+
+              <hr class="my-3">
+              
+              <div class="d-flex justify-content-between mb-2 small">
+                <span>Total Bank:</span>
+                <span class="fw-bold" id="summary-bank">Rp 0</span>
+              </div>
+              <div class="d-flex justify-content-between mb-2 small">
+                <span>Total Fisik (Tunai):</span>
+                <span class="fw-bold" id="summary-cash">Rp 0</span>
+              </div>
+
+
+
+              <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-device-floppy" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2" /><path d="M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" /><path d="M14 4l0 4l-6 0l0 -4" /></svg>
+                  Simpan Data
+                </button>
+                <a href="javascript:void(0)" onclick="cetakRingkasan()" class="btn btn-secondary btn-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-printer" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                    Cetak Ringkasan
+                </a>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </form>
+  </div>
+</div>
+
+{# Template Row Bank (Hidden) #}
+<template id="tpl-bank-row">
+  <tr class="bank-row">
+    <td><input type="text" class="form-control bank-nama" placeholder="Nama Bank"></td>
+    <td class="d-none d-md-table-cell"><input type="text" class="form-control bank-rek" placeholder="No. Rek"></td>
+    <td>
+      <div class="input-group">
+        <span class="input-group-text">Rp</span>
+        <input type="number" class="form-control text-end bank-nominal" value="0" min="0" oninput="calculateTotal()">
+      </div>
+    </td>
+    <td>
+      <button type="button" class="btn btn-icon btn-ghost-danger" onclick="removeBankRow(this)">
+        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-trash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7l16 0" /><path d="M10 11l0 6" /><path d="M14 11l0 6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+      </button>
+    </td>
+  </tr>
+</template>
+
+{% endblock %}
+
+{% block js %}
+<script>
+  // Format Currency Helper
+  const formatRupiah = (number) => {
+    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(number);
+  }
+
+  // Initial Data from Backend
+  {# Handle JSON parsing safely #}
+  const savedBankStr = `{{ saved_data.detail_bank|raw }}`;
+  const savedCashStr = `{{ saved_data.detail_cash|raw }}`;
+
+  let savedBank = [];
+  let savedCash = [];
+
+  try {
+     if(savedBankStr) savedBank = JSON.parse(savedBankStr);
+     if(savedCashStr) savedCash = JSON.parse(savedCashStr);
+  } catch(e) {
+     console.error("Failed to parse saved data", e);
+  }
+
+  // 1. Bank Logic
+  function addBankRow(data = null) {
+    const tpl = document.getElementById('tpl-bank-row');
+    const tbody = document.getElementById('bank-rows');
+    const clone = tpl.content.cloneNode(true);
+    
+    if(data) {
+        let elNama = clone.querySelector('.bank-nama');
+        let elRek = clone.querySelector('.bank-rek');
+        let elNominal = clone.querySelector('.bank-nominal');
+
+        if(elNama) elNama.value = data.nama || '';
+        if(elRek) elRek.value = data.rek || '';
+        if(elNominal) elNominal.value = data.nominal || 0;
+    }
+
+    tbody.appendChild(clone);
+    calculateTotal(); // Recalculate if adding data
+  }
+
+  function removeBankRow(btn) {
+    const row = btn.closest('tr');
+    row.remove();
+    calculateTotal();
+  }
+
+  function resetCash() {
+    document.querySelectorAll('.cash-qty').forEach(el => {
+        el.value = '';
+        triggerInput(el); // Trigger calc
+    });
+    let coin = document.getElementById('cash-coin');
+    if (coin) {
+        coin.value = 0;
+        triggerInput(coin);
+    }
+    calculateTotal();
+  }
+  
+  function triggerInput(el) {
+    const event = new Event('input', { bubbles: true });
+    el.dispatchEvent(event);
+  }
+
+  // 2. Main Calculation Logic
+  function calculateTotal() {
+    let totalBank = 0;
+    let totalCash = 0;
+
+    // Hitung Bank
+    document.querySelectorAll('.bank-nominal').forEach(el => {
+      let val = parseFloat(el.value) || 0;
+      totalBank += val;
+    });
+
+    // Hitung Cash (Lembar * Val)
+    document.querySelectorAll('.cash-qty').forEach(el => {
+      let qty = parseFloat(el.value) || 0;
+      let nominal = parseFloat(el.getAttribute('data-val'));
+      let subtotal = qty * nominal;
+      
+      let spanSub = document.getElementById('sub-' + nominal);
+      if(spanSub) spanSub.innerText = formatRupiah(subtotal);
+
+      totalCash += subtotal;
+    });
+
+    // Hitung Coin
+    let coinVal = parseFloat(document.getElementById('cash-coin').value) || 0;
+    totalCash += coinVal;
+
+    // Update Display Subtotals
+    document.getElementById('total-bank-display').innerText = formatRupiah(totalBank);
+    document.getElementById('total-cash-display').innerText = formatRupiah(totalCash);
+    
+    document.getElementById('summary-bank').innerText = formatRupiah(totalBank);
+    document.getElementById('summary-cash').innerText = formatRupiah(totalCash);
+
+    // Total Aset
+    let totalAssets = totalBank + totalCash;
+    document.getElementById('summary-total-assets').innerText = formatRupiah(totalAssets);
+
+    // Bandingkan dengan System
+    let systemBalance = parseFloat(document.getElementById('system-balance').getAttribute('data-val')) || 0;
+    let diff = totalAssets - systemBalance;
+
+    let elDiff = document.getElementById('diff-display');
+    let elStatus = document.getElementById('diff-status');
+
+    elDiff.innerText = formatRupiah(diff);
+
+    if (diff === 0) {
+      elDiff.className = "fs-2 fw-bold text-success";
+      elStatus.className = "badge bg-success d-block w-100 py-2 mb-2 text-white";
+      elStatus.innerText = "COCOK / BALANCE";
+    } else if (diff > 0) {
+      elDiff.className = "fs-2 fw-bold text-primary"; // Lebih = Biru/Positif
+      elStatus.className = "badge bg-primary d-block w-100 py-2 mb-2 text-white";
+      elStatus.innerText = "LEBIH (SURPLUS)";
+    } else {
+      elDiff.className = "fs-2 fw-bold text-danger"; // Kurang = Merah
+      elStatus.className = "badge bg-danger d-block w-100 py-2 mb-2 text-white";
+      elStatus.innerText = "KURANG (SELISIH)";
+    }
+  }
+
+  // 3. Prepare Data for Submit
+  function prepareSubmit() {
+    // Collect Bank Data
+    let detailBank = [];
+    let totalBank = 0;
+    document.querySelectorAll('.bank-row').forEach(row => {
+        // Skip template row if any (but template is usually hidden/outside tbody loop unless cloned)
+        // Our template is outside the table, so safe.
+        // Wait, 'bank-row' class is also on the template, but querySelectorAll only searches in DOM, template content is fragment.
+        // However, if we didn't clone node, it's fine.
+        
+        let nama = row.querySelector('.bank-nama')?.value;
+        let rek = row.querySelector('.bank-rek')?.value;
+        let nominal = parseFloat(row.querySelector('.bank-nominal')?.value) || 0;
+        
+        if (nama || rek || nominal > 0) { // Only save non-empty rows
+            detailBank.push({ nama, rek, nominal });
+            totalBank += nominal;
+        }
+    });
+
+    // Collect Cash Data
+    let detailCash = {};
+    let totalCash = 0;
+    document.querySelectorAll('.cash-qty').forEach(el => {
+        let nominal = el.getAttribute('data-val');
+        let qty = parseFloat(el.value); // Keep null/NaN if empty? Or 0. Let's save actual value.
+        if (qty > 0) {
+             detailCash[nominal] = qty;
+        }
+    });
+    
+    // Coin
+    let coin = parseFloat(document.getElementById('cash-coin').value);
+    if (coin > 0) detailCash['coin'] = coin;
+
+    // Calculate totals just in case (though we trust the JS display, backend might want plain numbers)
+    // Actually, calculateTotal logic updates UI. We should reuse the 'totals' logic but since they are local vars...
+    // Let's rely on re-summing here or getting from UI? Cleaner to re-sum or use the values we just parsed.
+    // detailCash only has qtys. We need to sum them. 
+    // Let's just trust the calculateTotal variables? No scope access.
+    // Re-calculate Total Cash
+    totalCash = 0;
+    for (const [key, val] of Object.entries(detailCash)) {
+        if(key === 'coin') totalCash += val;
+        else totalCash += (parseFloat(key) * val);
+    }
+
+
+    // Set Hidden Inputs
+    let inputTotalBank = document.getElementById('input-total-bank');
+    let inputTotalFisik = document.getElementById('input-total-fisik');
+    let inputDetailBank = document.getElementById('input-detail-bank');
+    let inputDetailCash = document.getElementById('input-detail-cash');
+
+    if(inputTotalBank) inputTotalBank.value = totalBank;
+    if(inputTotalFisik) inputTotalFisik.value = totalCash;
+    if(inputDetailBank) inputDetailBank.value = JSON.stringify(detailBank);
+    if(inputDetailCash) inputDetailCash.value = JSON.stringify(detailCash);
+  }
+
+  // 4. Init / Load Saved Data
+  window.addEventListener('DOMContentLoaded', () => {
+    // Populate Bank
+    if (savedBank && savedBank.length > 0) {
+        savedBank.forEach(item => addBankRow(item));
+    } else {
+        // Init one empty row
+        addBankRow(); 
+    }
+
+    // Populate Cash
+    if (savedCash) {
+        for (const [key, val] of Object.entries(savedCash)) {
+            if (key === 'coin') {
+                let coinInput = document.getElementById('cash-coin');
+                if(coinInput) coinInput.value = val;
+            } else {
+                let input = document.getElementById('qty-' + key);
+                if(input) input.value = val;
+            }
+        }
+    }
+    
+    // Recalculate Everything
+    calculateTotal();
+  });
+
+  // 5. Cetak Ringkasan (Direct / Preview)
+  function cetakRingkasan() {
+      // Logic ambil nilai realtime dari UI (bukan saved data) agar WYSIWYG
+      // Namun untuk konsistensi, lebih baik ambil dari saved vars jika user belum save, tapi user minta "Cetak Ringkasan" yang biasanya setelah save?
+      // User flow: Isi -> Save -> Cetak.
+      // Jika cetak sebelum save, datanya mungkin beda. 
+      // Kita gunakan data yang ada di halaman (DOM) agar sesuai dengan apa yang dilihat user.
+      
+      const printerMode = "{{ p.mode_driver_printer|default('usb') }}";
+      
+      if (printerMode === 'usb') {
+          window.open('{{ base_url }}/bantu-hitung/cetak', '_blank');
+          return;
+      }
+      
+      // BLUETOOTH MODE (Silent Print)
+      // Reconstruct Data for Print - Read from DOM directly for accurate realtime values
+      let elSys = document.getElementById('system-balance');
+      let totalSistem = elSys ? (parseFloat(elSys.getAttribute('data-val')) || 0) : 0;
+      
+      // Calculate Total Bank (same logic as calculateTotal())
+      let totalBank = 0;
+      document.querySelectorAll('.bank-nominal').forEach(el => {
+        let val = parseFloat(el.value) || 0;
+        totalBank += val;
+      });
+
+      // Calculate Total Cash (same logic as calculateTotal())
+      let totalFisik = 0;
+      document.querySelectorAll('.cash-qty').forEach(el => {
+        let qty = parseFloat(el.value) || 0;
+        let nominal = parseFloat(el.getAttribute('data-val'));
+        totalFisik += (qty * nominal);
+      });
+      
+      // Add Coin
+      let coinVal = parseFloat(document.getElementById('cash-coin').value) || 0;
+      totalFisik += coinVal;
+      
+      let totalAset = totalBank + totalFisik;
+      let selisih = totalAset - totalSistem;
+      
+      // Gather Details
+      let detailBank = [];
+      document.querySelectorAll('.bank-row').forEach(row => {
+        let nama = row.querySelector('.bank-nama')?.value;
+        let rek = row.querySelector('.bank-rek')?.value;
+        let nominal = parseFloat(row.querySelector('.bank-nominal')?.value) || 0;
+        if (nama || rek || nominal > 0) detailBank.push({ nama, rek, nominal });
+      });
+
+      let detailCash = {};
+      document.querySelectorAll('.cash-qty').forEach(el => {
+        let nominal = el.getAttribute('data-val');
+        let qty = parseFloat(el.value); 
+        if (qty > 0) detailCash[nominal] = qty;
+      });
+       let elCoin = document.getElementById('cash-coin'); 
+       let coin = elCoin ? parseFloat(elCoin.value) : 0;
+       if (coin > 0) detailCash['coin'] = coin;
+      
+      // Build Receipt
+      var builder = new EscPosBuilder();
+      const formatNum = (num) => new Intl.NumberFormat('id-ID').format(num);
+
+      builder.init();
+      builder.font('A');
+      builder.bold(true);
+      builder.doubleStrike(true);
+
+      builder.align('center');
+      builder.textLine('REKONSILIASI KAS');
+      builder.textLine('{{ tgl_cetak }}');
+      builder.line('-');
+      
+      builder.align('left');
+      builder.textLine('RINGKASAN:');
+      builder.textTwoCol('Saldo Sistem', formatNum(totalSistem));
+      builder.textTwoCol('Total Aset (Fisik)', formatNum(totalAset));
+      
+      builder.line('-');
+        
+      // Status Selisih
+      builder.align('center');
+      if (selisih === 0) {
+        builder.textLine('BALANCE / COCOK');
+      } else if (selisih > 0) {
+        builder.textLine('SURPLUS (LEBIH)');
+        builder.textLine('+ ' + formatNum(selisih));
+      } else {
+        builder.textLine('SELISIH (KURANG)');
+        builder.textLine(formatNum(selisih));
+      }
+      
+      builder.line('-');
+
+      // Detail Bank
+      builder.align('left');
+      builder.textLine('DETAIL BANK:');
+      if (detailBank.length > 0) {
+          detailBank.forEach(bank => {
+              builder.textLine(bank.nama);
+              builder.textTwoCol('  Nominal', formatNum(bank.nominal));
+              if(bank.rek) builder.textLine('  ' + bank.rek);
+          });
+          builder.line('-');
+          builder.textTwoCol('Total Bank', formatNum(totalBank));
+      } else {
+          builder.textLine('- Tidak ada data bank -');
+      }
+      
+      builder.line('-');
+
+      // Detail Cash
+      builder.align('left');
+      builder.textLine('DETAIL TUNAI:');
+      
+      // Sort keys desc for nice order (100k first) except coin
+      let keys = Object.keys(detailCash).filter(k => k !== 'coin').sort((a,b) => b - a);
+      
+      keys.forEach(nominal => {
+          let qty = detailCash[nominal];
+          let sub = nominal * qty;
+          builder.textTwoCol(formatNum(nominal) + ' x ' + qty, formatNum(sub));
+      });
+      
+      if (detailCash.coin) {
+          builder.textTwoCol('Logam/Koin', formatNum(detailCash.coin));
+      }
+      
+      builder.line('-');
+      builder.textTwoCol('Total Tunai', formatNum(totalFisik));
+      
+      builder.line('-');
+      builder.print();
+  }
+</script>
+
+{# Include Lib #}
+{% include 'partials/escpos_js.twig' %}
+{% endblock %}

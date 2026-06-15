@@ -1,0 +1,292 @@
+{% extends "portal/layout.twig" %}
+
+{% block css %}
+<style>
+  /* Premium UI Enhancements for Profil Page */
+  .page-header-center {
+    text-align: center;
+  }
+  
+  .card-premium {
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  .profile-banner {
+    background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+    position: relative;
+    padding: 3rem 1.5rem 4rem 1.5rem;
+    text-align: center;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+  }
+  
+  .profile-banner::before {
+    content: '';
+    position: absolute;
+    top: -50px;
+    right: -50px;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255,255,255,0.4) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+
+  .avatar-floating {
+    width: 90px;
+    height: 90px;
+    font-size: 2.5rem;
+    line-height: 90px;
+    border: 4px solid #ffffff;
+    box-shadow: 0 10px 25px -5px rgba(2, 132, 199, 0.3);
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    color: #ffffff;
+    position: absolute;
+    bottom: -45px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+
+  .profile-details-list {
+    margin-top: 3.5rem; /* Space for the floating avatar */
+    padding: 0 1.5rem 1.5rem 1.5rem;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.85rem 0;
+    border-bottom: 1px dashed rgba(226, 232, 240, 0.8);
+  }
+  .detail-row:last-child {
+    border-bottom: none;
+  }
+  .detail-label {
+    color: #64748b;
+    font-size: 0.85rem;
+    flex: 0 0 40%;
+  }
+  .detail-value {
+    color: #1e293b;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-align: right;
+    flex: 0 0 60%;
+  }
+
+  /* Form Inputs Premium */
+  .form-control-premium {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 0.6rem 1rem;
+    transition: all 0.2s;
+    background-color: #f8fafc;
+  }
+  .form-control-premium:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+    background-color: #ffffff;
+  }
+  .form-label-premium {
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.4rem;
+  }
+
+  .btn-logout {
+    border: 1px solid #fca5a5;
+    color: #ef4444;
+    background: #ffffff;
+    border-radius: 50rem;
+    padding: 0.75rem 1.5rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-logout:hover {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #ef4444;
+    box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.1);
+  }
+
+  @media (max-width: 575.98px) {
+    .detail-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+    }
+    .detail-value {
+      text-align: left;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl">
+    <div class="row row-cards justify-content-center py-2">
+      <div class="col-12 col-md-8 col-lg-6">
+        
+        {# Notifications #}
+        {% if error %}
+        <div class="alert alert-danger shadow-sm border-0 mb-3 rounded-3" role="alert">
+          <div class="d-flex align-items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+            <div>{{ error }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {% if success %}
+        <div class="alert alert-success shadow-sm border-0 mb-3 rounded-3" role="alert">
+          <div class="d-flex align-items-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon alert-icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+            <div>{{ success }}</div>
+          </div>
+        </div>
+        {% endif %}
+
+        {# Card 1: Data Lengkap Warga #}
+        <div class="card card-premium mb-4">
+          <div class="profile-banner">
+            <div class="avatar-floating rounded-circle fw-bold">
+              {{ warga.nama_warga | slice(0, 1) | upper }}
+            </div>
+          </div>
+          
+          <div class="profile-details-list">
+            <div class="text-center mb-4">
+              <h3 class="fw-bold mb-1 text-dark fs-3">{{ warga.nama_warga }}</h3>
+              <p class="text-muted small mb-0 d-flex justify-content-center align-items-center gap-2">
+                <span>Warga ID: <strong>{{ warga.id }}</strong></span>
+                <span class="text-slate-300">|</span>
+                <span>Rumah No. <strong>{{ warga.no_rumah | default('-') }}</strong></span>
+              </p>
+            </div>
+
+            <div class="detail-row">
+              <div class="detail-label">NIK</div>
+              <div class="detail-value">{{ warga.nik | default('-') }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Username Login</div>
+              <div class="detail-value">{{ warga.username | default('-') }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Nomor HP</div>
+              <div class="detail-value">{{ warga.no_hp | default('-') }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Tempat/Tgl Lahir</div>
+              <div class="detail-value">
+                {% if warga.tempat_lahir or warga.tanggal_lahir %}
+                  {{ warga.tempat_lahir | default('-') }}, {{ warga.tanggal_lahir ? warga.tanggal_lahir | tanggal_indo : '-' }}
+                {% else %}
+                  -
+                {% endif %}
+              </div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Jenis Kelamin</div>
+              <div class="detail-value">
+                {% if warga.jenis_kelamin == 'L' %}
+                  Laki-laki
+                {% elseif warga.jenis_kelamin == 'P' %}
+                  Perempuan
+                {% else %}
+                  -
+                {% endif %}
+              </div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Agama / Status</div>
+              <div class="detail-value">{{ warga.agama | default('-') }} / {{ warga.status_perkawinan | default('-') }}</div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Alamat Lengkap</div>
+              <div class="detail-value">
+                {% if warga.alamat %}
+                  {{ warga.alamat }}{{ warga.no_rumah ? ' No. ' ~ warga.no_rumah : '' }}
+                {% else %}
+                  -
+                {% endif %}
+              </div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Status Keaktifan</div>
+              <div class="detail-value">
+                <span class="badge {% if warga.status == 'aktif' %}bg-green-lt text-green{% else %}bg-secondary-lt text-secondary{% endif %} px-2 py-1" style="font-size: 0.65rem;">
+                  {{ warga.status | default('aktif') | upper }}
+                </span>
+              </div>
+            </div>
+            <div class="detail-row">
+              <div class="detail-label">Kewajiban Aktif</div>
+              <div class="detail-value">
+                <span class="badge {% if warga.wajib_iuran == 'ya' %}bg-blue-lt text-blue{% else %}bg-secondary-lt text-secondary{% endif %} px-2 py-1 me-1" style="font-size: 0.65rem;">
+                  Iuran: {{ warga.wajib_iuran | upper }}
+                </span>
+                <span class="badge {% if warga.wajib_jaga == 'ya' %}bg-teal-lt text-teal{% else %}bg-secondary-lt text-secondary{% endif %} px-2 py-1" style="font-size: 0.65rem;">
+                  Ronda: {{ warga.wajib_jaga | upper }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {# Card 2: Form Ubah Password #}
+        <div class="card card-premium mb-4">
+          <div class="card-header border-0 bg-transparent pt-4 px-4 pb-0">
+            <h3 class="card-title fw-bold mb-0 text-dark d-flex align-items-center">
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2 text-slate-400" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2" /><circle cx="12" cy="16" r="1" /><path d="M8 11v-4a4 4 0 0 1 8 0v4" /></svg>
+              Ubah Kata Sandi
+            </h3>
+          </div>
+          <div class="card-body p-4">
+            <form action="{{ base_url }}/portal/ganti-password" method="POST">
+              {{ csrf_field | raw }}
+
+              <div class="mb-3">
+                <label class="form-label-premium">Kata Sandi Lama</label>
+                <input type="password" name="old_password" class="form-control form-control-premium" placeholder="Masukkan password saat ini" required>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label-premium">Kata Sandi Baru</label>
+                <input type="password" name="new_password" class="form-control form-control-premium" placeholder="Minimal 5 karakter" required>
+              </div>
+
+              <div class="mb-4">
+                <label class="form-label-premium">Ulangi Kata Sandi Baru</label>
+                <input type="password" name="confirm_password" class="form-control form-control-premium" placeholder="Ketik ulang password baru" required>
+              </div>
+
+              <button type="submit" class="btn btn-primary w-100 rounded-pill fw-bold py-2 shadow-sm" style="background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%); border: none;">
+                Perbarui Kata Sandi
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {# Tombol Logout #}
+        <div class="mb-5">
+          <a href="{{ base_url }}/portal/logout" class="btn btn-logout w-100 d-flex align-items-center justify-content-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon m-0" width="24" height="24" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+              <path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" />
+              <path d="M7 12h14l-3 -3m0 6l3 -3" />
+            </svg>
+            Keluar dari Aplikasi (Logout)
+          </a>
+        </div>
+
+      </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,378 @@
+{% extends "portal/layout.twig" %}
+
+{% block css %}
+<style>
+  /* Premium UI Enhancements for Ronda Page */
+  .page-header-center {
+    text-align: center;
+  }
+  
+  .card-premium {
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    overflow: hidden;
+  }
+  
+  .card-premium-header {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+    padding: 1.25rem 1.5rem;
+  }
+
+  /* Weekly Schedule Styling */
+  .weekly-schedule-container {
+    padding-bottom: 8px; /* For scrollbar breathing room */
+  }
+  .weekly-day-card {
+    border: 1px solid rgba(226, 232, 240, 0.8) !important; 
+    border-radius: 12px; 
+    overflow: hidden;
+    background-color: #f8fafc;
+  }
+  .weekly-day-header {
+    padding: 0.75rem;
+    background: #e0f2fe; /* Light Blue Pastel */
+    border-bottom: 1px solid #bae6fd;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem;
+    text-align: center;
+  }
+  .weekly-day-body {
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 140px;
+  }
+  .member-box {
+    padding: 0.5rem;
+    border-radius: 8px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.01);
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .member-box.is-me {
+    background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+    border-color: #0284c7;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.2);
+  }
+  
+  /* Table styling */
+  .table-premium th {
+    background-color: #f8fafc;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.5px;
+    color: #64748b;
+    border-bottom: 2px solid #e2e8f0;
+  }
+  
+  .table-premium td {
+    vertical-align: middle;
+  }
+
+  /* Specific mobile table styling tuning */
+  @media (max-width: 767.98px) {
+    .table-responsive-mobile tr {
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .table-responsive-mobile td {
+      display: flex !important;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.65rem 1rem !important;
+      border-bottom: 1px solid #f1f5f9 !important;
+    }
+    .table-responsive-mobile td:last-child {
+      border-bottom: none !important;
+    }
+    .table-responsive-mobile td::before {
+      margin-bottom: 0;
+      flex-shrink: 0;
+      width: 40%;
+    }
+    .table-responsive-mobile td > span,
+    .table-responsive-mobile td > div {
+      text-align: right;
+      width: 60%;
+      display: flex;
+      justify-content: flex-end;
+    }
+    
+    .table-responsive-mobile td.empty-state-td {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      text-align: center !important;
+      padding: 3rem 1rem !important;
+    }
+    .table-responsive-mobile td.empty-state-td::before {
+      display: none !important;
+    }
+    .table-responsive-mobile td.empty-state-td > div {
+      text-align: center !important;
+      width: 100% !important;
+      justify-content: center !important;
+      display: block !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-xl">
+
+    {# 1. Jadwal Ronda Mingguan (7 Hari) #}
+    <div class="row row-cards mb-4">
+      <div class="col-12">
+        <div class="card card-premium">
+          <div class="card-premium-header">
+            <h3 class="card-title fw-bold mb-0">Jadwal Ronda Mingguan</h3>
+          </div>
+          <div class="card-body p-3 p-md-4">
+            <div class="position-relative">
+              <!-- Slide Left Button -->
+              <button class="btn btn-icon btn-white btn-pill shadow-sm position-absolute top-50 translate-middle-y d-lg-none" id="slide-left-btn" style="left: -8px; z-index: 10; width: 36px; height: 36px; border: 1px solid rgba(226, 232, 240, 0.8); display: none;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon text-primary m-0" width="24" height="24" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 6l-6 6l6 6" /></svg>
+              </button>
+              
+              <!-- Slide Right Button -->
+              <button class="btn btn-icon btn-white btn-pill shadow-sm position-absolute top-50 translate-middle-y d-lg-none" id="slide-right-btn" style="right: -8px; z-index: 10; width: 36px; height: 36px; border: 1px solid rgba(226, 232, 240, 0.8); display: none;">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon text-primary m-0" width="24" height="24" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 6l6 6l-6 6" /></svg>
+              </button>
+
+              <div class="weekly-schedule-container">
+                {% for hari_nama in ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'] %}
+                  {% set members = [] %}
+                  {% for r in jadwal_ronda %}
+                    {% if r.hari == hari_nama %}
+                      {% set members = members | merge([r]) %}
+                    {% endif %}
+                  {% endfor %}
+                  <div class="weekly-schedule-day" data-hari="{{ hari_nama }}">
+                    <div class="weekly-day-card h-100 mb-0">
+                      <div class="weekly-day-header">
+                        <span class="text-sky-900" style="font-size: 1.1rem; font-weight: 800 !important; color: #0369a1;">{{ hari_nama }}</span>
+                        <span class="badge bg-white text-sky-700 border border-sky-200" style="font-size: 0.65rem; padding: 0.2rem 0.4rem; color: #0284c7;">{{ members|length }} Orang</span>
+                      </div>
+                      <div class="weekly-day-body">
+                        {% for m in members %}
+                          {% set is_me = (m.id_warga == warga.id) %}
+                          <div class="member-box {% if is_me %}is-me{% endif %}">
+                            <div class="fw-bold {% if is_me %}text-white{% else %}text-dark{% endif %}" style="font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ m.nama_warga }}">
+                              {{ m.nama_warga }}
+                            </div>
+                            <div class="{% if is_me %}text-white-50{% else %}text-muted{% endif %} mt-1" style="font-size: 0.65rem;">
+                              No. {{ m.no_rumah }}
+                            </div>
+                          </div>
+                        {% else %}
+                          <div class="text-muted small text-center my-auto d-flex flex-column align-items-center py-3" style="font-size: 0.7rem;">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon text-slate-300 mb-1" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /></svg>
+                            Kosong
+                          </div>
+                        {% endfor %}
+                      </div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# 2. Info Pribadi: Jadwal Saya & Denda #}
+    <div class="row row-cards row-deck mb-4">
+      {# Jadwal Ronda Saya #}
+      <div class="col-12 col-md-6">
+        <div class="card card-premium mb-3 mb-md-0">
+          <div class="card-premium-header d-flex align-items-center gap-3">
+            <div class="avatar avatar-sm bg-teal-lt text-teal rounded">
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon m-0" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 5m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z" /><path d="M16 3l0 4" /><path d="M8 3l0 4" /><path d="M4 11l16 0" /><path d="M12 16l0 1" /><path d="M12 17l0 1" /></svg>
+            </div>
+            <h3 class="card-title fw-bold mb-0">Jadwal Saya</h3>
+          </div>
+          <div class="card-body p-4">
+            {% if my_hari %}
+              <div class="p-3 bg-teal-lt rounded-3 border border-teal-lt text-center h-100 d-flex flex-column justify-content-center">
+                <div class="text-teal fw-bold small text-uppercase mb-2" style="letter-spacing: 0.5px;">Tugas Ronda Anda</div>
+                <div class="fw-bold text-teal display-6 mb-2">{{ my_hari | join(', ') }}</div>
+                <p class="small text-muted mt-2 mb-0">Wajib hadir pukul 22:00 WIB di Pos Keamanan Lingkungan.</p>
+              </div>
+            {% else %}
+              <div class="p-4 bg-slate-100 rounded-3 text-center h-100 d-flex flex-column justify-content-center" style="background-color: #f1f5f9;">
+                <span class="avatar avatar-sm bg-secondary-lt text-secondary rounded-circle mx-auto mb-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon m-0" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M12 8l0 4" /><path d="M12 16l.01 0" /></svg>
+                </span>
+                <div class="fw-bold text-secondary">Tidak ada jadwal</div>
+                <p class="small text-muted mt-1 mb-0">Anda tidak dijadwalkan untuk piket ronda malam ini.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {# Riwayat Denda Mangkir #}
+      <div class="col-12 col-md-6">
+        <div class="card card-premium">
+          <div class="card-premium-header d-flex align-items-center gap-3">
+            <div class="avatar avatar-sm bg-red-lt text-red rounded">
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon m-0" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><rect x="5" y="11" width="14" height="10" rx="2" /><circle cx="12" cy="16" r="1" /><path d="M8 11v-4a4 4 0 0 1 8 0v4" /></svg>
+            </div>
+            <h3 class="card-title fw-bold mb-0">Denda Mangkir</h3>
+          </div>
+          <div class="card-body p-0">
+            <div class="list-group list-group-flush" style="max-height: 200px; overflow-y: auto;">
+              {% for d in riwayat_denda %}
+              <div class="list-group-item d-flex justify-content-between align-items-center py-3 px-4 border-light">
+                <div>
+                  <div class="fw-bold text-dark" style="font-size: 0.85rem;">{{ d.tanggal | tanggal_indo }}</div>
+                  <div class="small text-muted">Mangkir jaga</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold text-dark">Rp {{ d.nominal | number_format(0, ',', '.') }}</div>
+                  <span class="badge {% if d.status == 'lunas' %}bg-green-lt text-green{% else %}bg-red-lt text-red{% endif %} mt-1" style="font-size: 0.6rem; padding: 0.2rem 0.4rem;">
+                    {{ d.status | capitalize }}
+                  </span>
+                </div>
+              </div>
+              {% else %}
+              <div class="text-center py-5 d-flex flex-column align-items-center">
+                <span class="avatar avatar-md bg-green-lt text-green rounded-circle mb-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-md m-0" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+                </span>
+                <div class="text-muted fw-medium small">Bebas Denda</div>
+                <div class="text-muted small" style="font-size: 0.7rem;">Anda tidak memiliki riwayat mangkir.</div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# 3. Riwayat Kehadiran Ronda #}
+    <div class="row row-cards">
+      <div class="col-12">
+        <div class="card card-premium">
+          <div class="card-premium-header">
+            <h3 class="card-title fw-bold mb-0">Riwayat Kehadiran</h3>
+          </div>
+          <div class="card-body p-0 mt-2">
+            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+              <table class="table table-premium table-responsive-mobile mb-0">
+                <thead class="sticky-top bg-white">
+                  <tr>
+                    <th class="ps-4">Tanggal</th>
+                    <th class="text-center">Status</th>
+                    <th class="pe-4">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for a in riwayat_absen %}
+                  <tr>
+                    <td data-label="Tanggal" class="ps-md-4">
+                      <div class="fw-medium text-dark">{{ a.tanggal | tanggal_indo }}</div>
+                    </td>
+                    <td data-label="Status" class="text-md-center">
+                      <span class="badge px-2 py-1 {% if a.status == 'Hadir' %}bg-green-lt text-green{% elseif a.status == 'Izin' %}bg-warning-lt text-warning{% else %}bg-red-lt text-red{% endif %}">
+                        {{ a.status }}
+                      </span>
+                    </td>
+                    <td data-label="Keterangan" class="pe-md-4">
+                      <div class="text-muted small">{{ a.keterangan | default('-') }}</div>
+                    </td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="3" class="text-center text-muted py-5 empty-state-td">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-lg mb-2 text-slate-300" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M11 15h1" /><path d="M12 15v3" /></svg>
+                      <div>Belum ada riwayat absensi ronda malam.</div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.querySelector('.weekly-schedule-container');
+    const leftBtn = document.getElementById('slide-left-btn');
+    const rightBtn = document.getElementById('slide-right-btn');
+
+    if (container && leftBtn && rightBtn) {
+        const getScrollAmount = () => {
+            // Scroll by roughly one column item width + gap
+            const firstItem = container.querySelector('.weekly-schedule-day');
+            return firstItem ? firstItem.clientWidth + 16 : container.clientWidth * 0.8;
+        };
+
+        leftBtn.addEventListener('click', function() {
+            container.scrollBy({
+                left: -getScrollAmount(),
+                behavior: 'smooth'
+            });
+        });
+
+        rightBtn.addEventListener('click', function() {
+            container.scrollBy({
+                left: getScrollAmount(),
+                behavior: 'smooth'
+            });
+        });
+        
+        const toggleButtons = () => {
+            // Only show slide buttons if screen size is smaller than large breakpoint (desktop)
+            if (window.innerWidth < 992) {
+                leftBtn.style.display = container.scrollLeft <= 10 ? 'none' : 'flex';
+                // Check if scroll has reached near the end
+                const isAtEnd = container.scrollLeft + container.clientWidth >= container.scrollWidth - 15;
+                rightBtn.style.display = isAtEnd ? 'none' : 'flex';
+            } else {
+                leftBtn.style.display = 'none';
+                rightBtn.style.display = 'none';
+            }
+        };
+
+        container.addEventListener('scroll', toggleButtons);
+        window.addEventListener('resize', toggleButtons);
+        
+        // Auto Scroll to User's Day or Today on Mobile
+        const myHari = "{{ my_hari | first | default('') }}";
+        const indonesianDays = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const todayName = indonesianDays[new Date().getDay()];
+        const targetDay = myHari || todayName;
+
+        if (targetDay && window.innerWidth < 992) {
+            const targetEl = container.querySelector(`.weekly-schedule-day[data-hari="${targetDay}"]`);
+            if (targetEl) {
+                setTimeout(() => {
+                    container.scrollLeft = targetEl.offsetLeft - container.offsetLeft;
+                    toggleButtons();
+                }, 300);
+            }
+        } else {
+            // Initial setup check if no auto-scroll triggers
+            setTimeout(toggleButtons, 200);
+        }
+    }
+});
+</script>
+{% endblock %}

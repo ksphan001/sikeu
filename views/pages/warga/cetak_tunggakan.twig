@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Surat Tagihan - {{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</title>
+    {% import "macros/honorific.twig" as h %}
+    <style>
+        /* Reset & Base */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman F4 */
+        .page-sheet {
+            width: 215mm;
+            min-height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- KOP SURAT (Konsisten) --- */
+        .kop-container {
+            position: relative;
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+        
+        .logo {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            max-width: 80px;
+            max-height: 80px;
+        }
+
+        .kop-text { 
+            text-align: center; 
+            width: 100%;
+            padding-left: 90px; padding-right: 10px;
+        }
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- LOGIC UTILITY --- */
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-bold { font-weight: bold; }
+        .mt-2 { margin-top: 10px; }
+        .mb-2 { margin-bottom: 10px; }
+
+        /* --- TABLE DATA --- */
+        .table-data { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 15px; font-size: 11pt; }
+        .table-data th, .table-data td { border: 1px solid #000; padding: 5px 8px; vertical-align: top; }
+        .table-data th { background-color: #f2f2f2; text-align: center; font-weight: bold; }
+        
+        /* --- HEADER SURAT SEBELUM ISI --- */
+        .letter-header { width: 100%; margin-bottom: 20px; }
+        .letter-header td { vertical-align: top; padding: 2px 0; }
+        
+        /* --- ISI SURAT --- */
+        .content { text-align: justify; line-height: 1.5; font-size: 11pt; }
+        .content p { margin-bottom: 10px; margin-top: 0; }
+
+        /* --- TANDA TANGAN --- */
+        .ttd-container {
+            width: 100%; margin-top: 30px; display: table; page-break-inside: avoid;
+        }
+        .ttd-box { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 70px; }
+
+        /* --- TOMBOL UTILITY --- */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            @page { size: 215mm 330mm; margin: 15mm 20mm 15mm 20mm; } /* Sedikit diperlebar margin kiri kanan surat */
+        }
+    </style>
+</head>
+<body onload="window.print()">
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak Surat (F4)</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { if(window.history.length > 1) { window.history.back(); } else { window.close(); }; }" class="btn" style="background:#666;">Tutup</button>
+        <br><br>
+        <small>Mode: Surat Personal (F4 Layout)</small>
+    </div>
+
+    <div class="page-sheet">
+        <!-- KOP SURAT STANDARD -->
+        <div class="kop-container">
+            {% if p.logo_path %}
+                <img src="{{ base_url }}/{{ p.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ p.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ p.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ p.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ p.nama_rt|default('RT. 02/RW. 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <!-- INFO NOMOR & TANGGAL -->
+        <div class="letter-header">
+            <table style="width: 100%; border: none;">
+                <tr>
+                    <td style="width: 60%;">
+                        <table>
+                            <tr><td width="60">Nomor</td><td>: 001/TAG/RT{{ p.rt }}/{{ "now"|date("m/Y") }}</td></tr>
+                            <tr><td>Lampiran</td><td>: -</td></tr>
+                            <tr><td>Perihal</td><td>: <strong>PEMBERITAHUAN TUNGGAKAN</strong></td></tr>
+                        </table>
+                    </td>
+                    <td style="width: 40%; text-align: right;">
+                        {{ p.kota_saja|default('Semarang') }}, {{ "now"|date("Y-m-d")|tanggal_indo }}
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="content">
+            <p>Kepada Yth,</p>
+            <p><strong>{{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</strong></p>
+            <p>{{ warga.alamat }} {{ warga.no_rumah ? 'No. ' ~ warga.no_rumah : '' }}</p>
+            <p>Di Tempat</p>
+
+            <br>
+            <p>Dengan hormat,</p>
+            
+            <p>Sehubungan dengan tertib administrasi keuangan warga {{ p.nama_rt|default('RT setempat') }}, bersama surat ini kami sampaikan rincian kewajiban iuran Bapak/Ibu/Saudara yang belum terselesaikan s.d. saat ini sebagai berikut:</p>
+
+            <table class="table-data">
+                <thead>
+                    <tr>
+                        <th width="30">No</th>
+                        <th>Keterangan Iuran</th>
+                        <th width="120">Jumlah</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set no = 1 %}
+                    {% set grand_total = 0 %}
+
+                    {# 1. IURAN WAJIB / RUTIN #}
+                    {% if total_tunggakan > 0 %}
+                    <tr>
+                        <td class="text-center">{{ no }}</td>
+                        <td>
+                            <strong>Iuran Wajib Tahun {{ tahun }}</strong> ({{ list_menunggak|length }} Bulan)
+                            <br><small><i>Bulan: {{ list_menunggak|join(', ') }}</i></small>
+                        </td>
+                        <td class="text-right">Rp {{ total_tunggakan|number_format(0,',','.') }}</td>
+                    </tr>
+                    {% set no = no + 1 %}
+                    {% set grand_total = grand_total + total_tunggakan %}
+                    {% endif %}
+
+                    {# 2. IURAN KHUSUS #}
+                    {% for prog in tunggakan_khusus %}
+                    <tr>
+                        <td class="text-center">{{ no }}</td>
+                        <td>
+                            <strong>Iuran Khusus: {{ prog.nama_program }}</strong>
+                            <br><small><i>Tanggal: {{ prog.tanggal_dibuat|date('d/m/Y') }}</i></small>
+                        </td>
+                        <td class="text-right">Rp {{ prog.nominal_per_warga|number_format(0,',','.') }}</td>
+                    </tr>
+                    {% set no = no + 1 %}
+                    {% set grand_total = grand_total + prog.nominal_per_warga %}
+                    {% endfor %}
+
+                    {# 3. DENDA JAGA #}
+                    {% if tunggakan_denda|length > 0 %}
+                    {% set total_denda = 0 %}
+                    {% set tgl_denda_list = [] %}
+                    {% for d in tunggakan_denda %}
+                        {% set total_denda = total_denda + d.nominal %}
+                        {% set tgl_denda_list = tgl_denda_list|merge([d.tanggal|date('d/m/Y')]) %}
+                    {% endfor %}
+                    <tr>
+                        <td class="text-center">{{ no }}</td>
+                        <td>
+                            <strong>Denda Ronda Malam (Mangkir Jaga)</strong> ({{ tunggakan_denda|length }} Kali)
+                            <br><small><i>Tanggal Mangkir: {{ tgl_denda_list|join(', ') }}</i></small>
+                        </td>
+                        <td class="text-right">Rp {{ total_denda|number_format(0,',','.') }}</td>
+                    </tr>
+                    {% set no = no + 1 %}
+                    {% set grand_total = grand_total + total_denda %}
+                    {% endif %}
+
+                    {# TOTAL #}
+                    {% if grand_total > 0 %}
+                    <tr>
+                        <td colspan="2" class="text-right text-bold" style="background: #eee;">TOTAL YANG HARUS DIBAYAR</td>
+                        <td class="text-right text-bold" style="background: #eee;">Rp {{ grand_total|number_format(0,',','.') }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="text-center py-3">
+                            <strong>Terima kasih, tidak ada tunggakan iuran saat ini.</strong>
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+
+            <p>Kami mohon kesediaan Bapak/Ibu/Saudara untuk dapat segera menyelesaikan pembayaran tersebut guna kelancaran kegiatan dan pembangunan di lingkungan kita bersama.</p>
+            
+            <p>Pembayaran dapat dilakukan melalui Bendahara RT atau transfer ke rekening Kas RT (jika tersedia).</p>
+
+            <p>Demikian surat pemberitahuan ini kami sampaikan. Atas perhatian dan kerjasamanya kami ucapkan terima kasih.</p>
+        </div>
+
+        <div class="ttd-container">
+            <div class="ttd-box" style="display: table-cell; width: 50%; text-align: center; vertical-align: top;">
+                <p>Mengetahui,<br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ p.nama_ketua_rt|default('....................') }})</u></strong></p>
+            </div>
+            <div class="ttd-box" style="display: table-cell; width: 50%; text-align: center; vertical-align: top;">
+                <p>Hormat Kami,<br>Bendahara RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ p.nama_bendahara|default('....................') }})</u></strong></p>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>

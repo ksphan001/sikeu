@@ -1,0 +1,582 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+{% block css %}
+<link href="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/css/tom-select.css" rel="stylesheet">
+<style>
+    /* Custom style for Tom Select to match Tabler */
+    .ts-control {
+        border: 1px solid #dce1e7;
+        padding: 0.4375rem 0.75rem;
+        border-radius: 4px;
+        box-shadow: none; 
+    }
+    .ts-dropdown {
+        z-index: 9999;
+    }
+    .ts-wrapper.form-select {
+        border: none !important;
+        padding: 0 !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        height: auto !important;
+    }
+    /* Full Height Modal on Mobile for Edit Pembayaran */
+    @media (max-width: 991.98px) {
+        #modal-pembayaran .modal-dialog {
+            margin: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #modal-pembayaran #form-pembayaran {
+            display: flex !important;
+            flex-direction: column !important;
+            height: 100% !important;
+            width: 100% !important;
+        }
+        #modal-pembayaran .modal-content {
+            height: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+        }
+        #modal-pembayaran .modal-body {
+            flex: 1 1 auto !important;
+            overflow-y: auto !important;
+            padding: 1.5rem !important;
+        }
+        #modal-pembayaran .modal-footer {
+            flex-shrink: 0 !important;
+        }
+    }
+</style>
+{% endblock %}
+ {% import "macros/honorific.twig" as h %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col-12 col-md">
+        <div class="page-pretitle">Program Iuran</div>
+        <h2 class="page-title">{{ program.nama_program }}</h2>
+      </div>
+      <div class="col-12 col-md-auto ms-md-auto">
+        <div class="btn-list">
+             {% if program.status == 'aktif' %}
+             <button type="button" class="btn btn-success" id="btn-tambah-pembayaran">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                 <span class="d-none d-sm-inline">Input Pembayaran</span>
+                 <span class="d-inline d-sm-none">Bayar</span>
+             </button>
+             {% endif %}
+
+             <!-- Action Dropdown -->
+             <div class="dropdown d-inline-block">
+                 <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+                     <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                     <span class="d-none d-sm-inline">Aksi Program</span>
+                     <span class="d-inline d-sm-none">Menu</span>
+                 </button>
+                 <div class="dropdown-menu dropdown-menu-end dropdown-menu-mobile-sheet">
+                      <h6 class="dropdown-header">Aksi</h6>
+                      <a class="dropdown-item" href="{{ base_url }}/iuran-khusus/laporan/{{ program.id }}" target="_blank">
+                         <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                         Cetak Laporan
+                      </a>
+                      <a class="dropdown-item" href="{{ base_url }}/iuran-khusus/printBill/{{ program.id }}" target="_blank">
+                         <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+                         Cetak Tagihan
+                      </a>
+                      <div class="dropdown-divider"></div>
+                      <a class="dropdown-item text-danger" href="javascript:void(0)" onclick="confirmDeleteProgram('{{ base_url }}/iuran-khusus/hapus/{{ program.id }}')">
+                         <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2 text-danger" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                         Hapus Program
+                      </a>
+                 </div>
+             </div>
+
+             <a href="{{ base_url }}/iuran-khusus" class="btn btn-white">
+                 <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="5" y1="12" x2="19" y2="12" /><line x1="5" y1="12" x2="11" y2="18" /><line x1="5" y1="12" x2="11" y2="6" /></svg>
+                 <span class="d-none d-sm-inline">Kembali</span>
+             </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <div class="row mb-3">
+      <div class="col-12">
+        <div class="card">
+          <div class="card-body">
+              <div class="text-uppercase text-muted font-weight-medium">Info Program</div>
+              <div class="row mt-3">
+                  <div class="col-md-3 d-flex align-items-center">
+                     <div>Nominal Saran:</div>
+                     <div class="ms-auto fw-bold pe-md-4">Rp {{ program.nominal_per_warga|number_format(0,',','.') }}</div>
+                  </div>
+                  <div class="col-md-3 d-flex align-items-center border-start-md">
+                     <div>Kategori Kas:</div>
+                     <div class="ms-auto text-blue pe-md-4">{{ program.nama_kategori }}</div>
+                  </div>
+                  <div class="col-md-3 d-flex align-items-center border-start-md">
+                     <div>Sudah / Belum Bayar:</div>
+                     <div class="ms-auto pe-md-4">
+                         <span class="text-success fw-bold">{{ paid_warga_ids|length }}</span> / <span class="text-danger fw-bold">{{ list_warga|length }}</span> Warga
+                     </div>
+                  </div>
+                  <div class="col-md-3 d-flex align-items-center border-start-md">
+                     <div>Status:</div>
+                     <div class="ms-auto">
+                         {% if program.status == 'aktif' %}
+                            <a href="javascript:void(0)" onclick="confirmStatus('{{ base_url }}/iuran-khusus/status/{{ program.id }}/selesai', 'Tutup Program?', 'Program akan ditandai selesai/arsip.')" class="badge bg-green text-white text-decoration-none" title="Klik untuk Menutup Program">Sedang Berjalan</a>
+                        {% else %}
+                            <a href="javascript:void(0)" onclick="confirmStatus('{{ base_url }}/iuran-khusus/status/{{ program.id }}/aktif', 'Aktifkan Kembali?', 'Program akan dibuka kembali.')" class="badge bg-secondary text-white text-decoration-none" title="Klik untuk Mengaktifkan Kembali">Selesai / Ditutup</a>
+                        {% endif %}
+                     </div>
+                  </div>
+              </div>
+              <div class="mt-3 small text-muted">
+                *Klik pada status untuk mengubah (Buka/Tutup)
+              </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+<!-- Modal Pembayaran -->
+<div class="modal modal-blur fade" id="modal-pembayaran" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <form action="{{ base_url }}/iuran-khusus/bayar-manual" method="POST" id="form-pembayaran">
+        {{ csrf_field | raw }}
+        <input type="hidden" name="id_program" value="{{ program.id }}">
+        <input type="hidden" name="id_kategori_program" value="{{ program.id_kategori }}">
+        <input type="hidden" name="nama_program_hidden" value="{{ program.nama_program }}">
+        <input type="hidden" name="id_pembayaran" id="id_pembayaran_edit" value="">
+        
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="form-title">Input Pembayaran Manual</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="mb-3">
+                <label class="form-label required">Pilih Warga</label>
+                <select name="id_warga" id="input_id_warga" class="form-select" required>
+                    <option value="">-- Cari Nama Warga --</option>
+                    {% for w in list_warga %}
+                        {% set citizen_nominal = peserta_nominals[w.id] | default(program.nominal_per_warga) %}
+                        <option value="{{ w.id }}" data-nominal="{{ citizen_nominal }}">
+                            {{ h.sapaan(w.jenis_kelamin, w.status_perkawinan) }}{{ w.nama_warga }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label required">Jumlah (Rp)</label>
+                <input type="number" name="jumlah_bayar" id="input_jumlah_bayar" class="form-control" value="{{ program.nominal_per_warga }}" required>
+            </div>
+            <div class="mb-3">
+                 <label class="form-label required">Tanggal</label>
+                 <input type="date" name="tanggal_bayar" id="input_tanggal_bayar" class="form-control" value="{{ 'now'|date('Y-m-d') }}" required>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary ms-auto" id="btn-submit">Simpan Pembayaran</button>
+          </div>
+        </div>
+    </form>
+  </div>
+</div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Daftar Wajib Iuran / Peserta Program ({{ paid_warga_ids|length }} dari {{ list_peserta|length }} Sudah Bayar)</h3>
+        </div>
+        <!-- DESKTOP VIEW -->
+        <div class="table-responsive d-none d-md-block">
+            <table class="table table-vcenter card-table table-striped">
+                <thead>
+                    <tr>
+                        <th width="5%">No</th>
+                        <th>Nama Warga</th>
+                        <th>Alamat</th>
+                        <th>Tanggal Bayar</th>
+                        <th>Jumlah</th>
+                        <th>Status</th>
+                        <th class="w-1"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in list_peserta %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td class="fw-bold">{{ h.sapaan(row.jenis_kelamin, row.status_perkawinan) }}{{ row.nama_warga }}</td>
+                        <td class="text-muted">{{ row.alamat }} {% if row.no_rumah %} No. {{ row.no_rumah }} {% endif %}</td>
+                        <td>
+                            {% if row.id_pembayaran %}
+                                {{ row.tanggal_bayar|date('d F Y')|tanggal_indo }}
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.id_pembayaran %}
+                                <span class="text-green fw-bold">Rp {{ row.jumlah_bayar|number_format(0,',','.') }}</span>
+                            {% else %}
+                                <span class="text-muted">Rp {{ row.nominal_tagihan|number_format(0,',','.') }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if row.id_pembayaran %}
+                                <span class="badge bg-success-lt">Sudah Bayar</span>
+                            {% else %}
+                                <span class="badge bg-danger-lt">Belum Bayar</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if program.status == 'aktif' and row.id_pembayaran %}
+                            <div class="d-flex">
+                                <button type="button" class="btn btn-sm btn-ghost-primary me-2" onclick='editPembayaran({{ row|json_encode|raw }})' title="Edit">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 20h4l10.5 -10.5a1.5 1.5 0 0 0 -4 -4l-10.5 10.5v4" /><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" /></svg>
+                                </button>
+                                <form action="{{ base_url }}/iuran-khusus/batalkan" method="POST">
+                                    {{ csrf_field | raw }}
+                                    <input type="hidden" name="id_pembayaran" value="{{ row.id_pembayaran }}">
+                                    <input type="hidden" name="id_program" value="{{ program.id }}">
+                                    <button type="button" class="btn btn-sm btn-ghost-danger" title="Batalkan" onclick="confirmCancelPayment(this)">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                    </button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">Belum ada data warga terdaftar.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- MOBILE VIEW (Card Grid) -->
+        <div class="row row-cards d-md-none">
+            {% for row in list_peserta %}
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="fw-bold">
+                                    {{ h.sapaan(row.jenis_kelamin, row.status_perkawinan) }}{{ row.nama_warga }}
+                                    {% if row.id_pembayaran %}
+                                        <span class="badge bg-success-lt ms-1" style="font-size: 0.6rem;">Sudah Bayar</span>
+                                    {% else %}
+                                        <span class="badge bg-danger-lt ms-1" style="font-size: 0.6rem;">Belum Bayar</span>
+                                    {% endif %}
+                                </div>
+                                <div class="text-muted small">
+                                    {{ row.alamat }} {% if row.no_rumah %}No. {{ row.no_rumah }}{% endif %}
+                                </div>
+                            </div>
+                            
+                            {% if program.status == 'aktif' and row.id_pembayaran %}
+                            <div class="dropdown">
+                                <a href="#" class="btn-action" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end dropdown-menu-mobile-sheet">
+                                    <h6 class="dropdown-header">Aksi</h6>
+                                    <a class="dropdown-item" href="javascript:void(0)" onclick='editPembayaran({{ row|json_encode|raw }})'>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 20h4l10.5 -10.5a1.5 1.5 0 0 0 -4 -4l-10.5 10.5v4" /><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" /></svg>
+                                        Edit Pembayaran
+                                    </a>
+                                    <div class="dropdown-divider"></div>
+                                    <form action="{{ base_url }}/iuran-khusus/batalkan" method="POST">
+                                        {{ csrf_field | raw }}
+                                        <input type="hidden" name="id_pembayaran" value="{{ row.id_pembayaran }}">
+                                        <input type="hidden" name="id_program" value="{{ program.id }}">
+                                        <button type="button" class="dropdown-item text-danger" onclick="confirmCancelPayment(this)">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                            Batalkan Pembayaran
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center">
+                            {% if row.id_pembayaran %}
+                            <div class="text-green fw-bold fs-2">
+                                Rp {{ row.jumlah_bayar|number_format(0,',','.') }}
+                            </div>
+                            <div class="text-muted small">
+                                {{ row.tanggal_bayar|date('d F Y') }}
+                            </div>
+                            {% else %}
+                            <div class="text-muted fw-bold fs-2">
+                                Rp {{ row.nominal_tagihan|number_format(0,',','.') }}
+                            </div>
+                            <div class="text-muted small">
+                                Belum Bayar
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="card p-4 text-center text-muted">
+                    Belum ada data warga terdaftar.
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.2.2/dist/js/tom-select.complete.min.js"></script>
+<script>
+    let tomSelectInstance;
+
+    document.addEventListener("DOMContentLoaded", function() {
+        if(document.getElementById('input_id_warga')){
+             tomSelectInstance = new TomSelect("#input_id_warga",{
+                create: false,
+                sortField: {
+                    field: "text",
+                    direction: "asc"
+                }
+            });
+            
+            // Listen to select changes to update nominal input
+            document.getElementById('input_id_warga').addEventListener('change', function() {
+                // If in Edit Mode (id_pembayaran_edit has value), do not overwrite amount automatically
+                if (document.getElementById('id_pembayaran_edit').value !== "") {
+                    return;
+                }
+                const selectedOption = this.options[this.selectedIndex];
+                if (selectedOption && selectedOption.getAttribute('data-nominal')) {
+                    const customNominal = selectedOption.getAttribute('data-nominal');
+                    document.getElementById('input_jumlah_bayar').value = customNominal;
+                } else {
+                    document.getElementById('input_jumlah_bayar').value = "{{ program.nominal_per_warga }}";
+                }
+            });
+        }
+    });
+
+    const modalElement = document.getElementById('modal-pembayaran');
+    const modalTitle = document.getElementById('form-title');
+    const btnSubmit = document.getElementById('btn-submit');
+    const formElement = document.getElementById('form-pembayaran');
+
+    // Helper: Buka Modal Manual
+    function openModal() {
+        modalElement.removeAttribute('aria-hidden');
+        modalElement.classList.add('show');
+        modalElement.style.display = 'block';
+        modalElement.setAttribute('aria-modal', 'true');
+        modalElement.removeAttribute('inert');
+        document.body.classList.add('modal-open');
+        
+        if (!document.querySelector('.modal-backdrop')) {
+            const backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop fade show';
+            document.body.appendChild(backdrop);
+        }
+    }
+
+    // Helper: Tutup Modal Manual
+    function closeModal() {
+        if (document.activeElement) {
+            document.activeElement.blur(); 
+        }
+        modalElement.classList.remove('show');
+        modalElement.style.display = 'none';
+        modalElement.setAttribute('aria-hidden', 'true');
+        modalElement.removeAttribute('aria-modal');
+        modalElement.setAttribute('inert', ''); 
+        document.body.classList.remove('modal-open');
+        const backdrop = document.querySelector('.modal-backdrop');
+        if (backdrop) {
+            backdrop.remove();
+        }
+    }
+
+    // Bind Tombol Close
+    if (modalElement) {
+        const closeButtons = modalElement.querySelectorAll('[data-bs-dismiss="modal"]');
+        closeButtons.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                closeModal();
+            });
+        });
+    }
+
+    // Bind Tombol Tambah
+    const btnTambah = document.getElementById('btn-tambah-pembayaran');
+    const btnTambahMobile = document.getElementById('btn-tambah-pembayaran-mobile');
+
+    function handleTambah(e) {
+        e.preventDefault();
+        
+        // Reset Form
+        document.getElementById('id_pembayaran_edit').value = "";
+        
+        // Reset Tom Select / Select Element
+        if (tomSelectInstance) {
+            tomSelectInstance.clear();
+            if (tempEditWargaId) {
+                tomSelectInstance.removeOption(tempEditWargaId);
+            }
+        } else {
+            document.getElementById('input_id_warga').value = "";
+            if (tempEditWargaId) {
+                let tempOpt = document.getElementById('temp-opt-' + tempEditWargaId);
+                if (tempOpt) {
+                    tempOpt.remove();
+                }
+            }
+        }
+        tempEditWargaId = null;
+
+        document.getElementById('input_jumlah_bayar').value = "{{ program.nominal_per_warga }}"; 
+        document.getElementById('input_tanggal_bayar').value = new Date().toISOString().split('T')[0];
+
+        // UI Reset
+        modalTitle.innerText = "Input Pembayaran Manual";
+        btnSubmit.innerText = "Simpan Pembayaran";
+        btnSubmit.classList.remove('btn-success');
+        btnSubmit.classList.add('btn-primary');
+
+        openModal();
+    }
+
+    if (btnTambah) btnTambah.addEventListener('click', handleTambah);
+    if (btnTambahMobile) btnTambahMobile.addEventListener('click', handleTambah);
+
+    let tempEditWargaId = null;
+
+    function editPembayaran(data) {
+        // Populate Form
+        document.getElementById('id_pembayaran_edit').value = data.id_pembayaran;
+        
+        tempEditWargaId = data.id_warga;
+
+        // Update Tom Select / Select Element
+        if (tomSelectInstance) {
+            if (!tomSelectInstance.options[data.id_warga]) {
+                const sapaan = (data.jenis_kelamin === 'L') ? 'Bp. ' : 'Ibu ';
+                tomSelectInstance.addOption({
+                    value: data.id_warga,
+                    text: sapaan + data.nama_warga
+                });
+            }
+            tomSelectInstance.setValue(data.id_warga);
+        } else {
+            let selectEl = document.getElementById('input_id_warga');
+            let optionExists = false;
+            for (let i = 0; i < selectEl.options.length; i++) {
+                if (selectEl.options[i].value == data.id_warga) {
+                    optionExists = true;
+                    break;
+                }
+            }
+            if (!optionExists) {
+                const sapaan = (data.jenis_kelamin === 'L') ? 'Bp. ' : 'Ibu ';
+                let newOpt = document.createElement('option');
+                newOpt.value = data.id_warga;
+                newOpt.text = sapaan + data.nama_warga;
+                newOpt.id = 'temp-opt-' + data.id_warga;
+                selectEl.add(newOpt);
+            }
+            selectEl.value = data.id_warga;
+        }
+
+        document.getElementById('input_jumlah_bayar').value = data.jumlah_bayar;
+        document.getElementById('input_tanggal_bayar').value = data.tanggal_bayar;
+        
+        // UI Updates
+        modalTitle.innerText = "Edit Pembayaran";
+        btnSubmit.innerText = "Simpan Perubahan";
+        btnSubmit.classList.remove('btn-primary');
+        btnSubmit.classList.add('btn-success');
+        
+        openModal();
+    }
+
+    function confirmDeleteProgram(url) {
+        Swal.fire({
+            title: 'Hapus Program Ini?',
+            text: "PERINGATAN KERAS! Menghapus program ini akan MENGHAPUS SEMUA DATA PEMBAYARAN & TRANSAKSI KAS yang terkait secara PERMANEN. Saldo kas akan berkurang. Tindakan ini tidak dapat dibatalkan!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Hapus Semuanya!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = url;
+            }
+        });
+    }
+
+    function confirmStatus(url, title, text) {
+        Swal.fire({
+            title: title,
+            text: text,
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Ya, Lanjutkan',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = url;
+            }
+        });
+    }
+
+    function confirmCancelPayment(btn) {
+        Swal.fire({
+            title: 'Batalkan Pembayaran?',
+            text: "Yakin batalkan pembayaran ini? Uang di Kas juga akan dihapus.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Batalkan!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                btn.closest('form').submit();
+            }
+        });
+    }
+</script>
+{% endblock %}

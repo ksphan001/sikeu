@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace; /* Monospace is best for alignment */
+            font-size: 12px;
+            width: 58mm;
+            margin: 0;
+            padding: 2mm 2mm 10mm 2mm; /* Add bottom padding */
+            color: #000;
+        }
+        .container {
+            width: 100%;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 2mm;
+        }
+        .shop-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .title {
+            font-weight: bold;
+            margin: 2mm 0;
+            border-bottom: 1px dashed #000;
+            padding-bottom: 2mm;
+        }
+        .meta {
+            font-size: 10px;
+            margin-bottom: 2mm;
+        }
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 2mm 0;
+        }
+        .content-row {
+            display: flex;
+            margin-bottom: 1mm;
+        }
+        .label {
+            width: 20mm;
+            font-weight: bold;
+        }
+        .val {
+            flex: 1;
+            text-align: right;
+            word-wrap: break-word; /* Wrap long text */
+        }
+        .total-box {
+            text-align: right;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 4mm 0;
+            padding: 2mm 0;
+            border-top: 2px solid #000;
+            border-bottom: 2px solid #000;
+        }
+        .terbilang {
+            font-style: italic;
+            font-size: 10px;
+            text-align: center;
+            margin-bottom: 4mm;
+        }
+        .signatures {
+            margin-top: 8mm;
+            text-align: center;
+        }
+        .sig-box {
+            height: 15mm;
+        }
+        .sig-name {
+            border-top: 1px solid #000;
+            display: inline-block;
+            padding-top: 1mm;
+            min-width: 30mm;
+        }
+        .footer {
+            text-align: center;
+            font-size: 9px;
+            margin-top: 5mm;
+        }
+
+        @media print {
+            @page {
+                margin: 0;
+                size: auto;
+            }
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="container">
+        <div class="header">
+            <div class="shop-name">SIKEU RT/RW</div>
+            <div class="title">BUKTI KASBON</div>
+            <div class="meta">
+                #{{ kasbon.id }} | {{ kasbon.tanggal_pengajuan | date('d/m/Y H:i') }}
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="content-row">
+            <div class="label">Penerima</div>
+            <div class="val">{{ kasbon.nama_penerima }}</div>
+        </div>
+        
+        <div class="content-row">
+            <div class="label">Untuk</div>
+            <div class="val">{{ kasbon.keperluan }}</div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="total-box">
+            Rp {{ kasbon.nominal_diajukan | number_format(0, ',', '.') }}
+        </div>
+
+        <div class="terbilang">
+            "{{ terbilang }}"
+        </div>
+
+        <div class="signatures">
+            <div>Penerima</div>
+            <div class="sig-box"></div>
+            <div class="sig-name">{{ kasbon.nama_penerima }}</div>
+        </div>
+
+        <div class="footer">
+            -- Simpan bukti ini --
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,814 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<style>
+    /* Fix Modal Scroll (Desktop & Mobile) due to Form wrapping */
+    #modal-transaksi .modal-content {
+        overflow: hidden !important;
+    }
+    #modal-transaksi .modal-content form {
+        display: flex !important;
+        flex-direction: column !important;
+        max-height: inherit !important;
+        overflow: hidden !important;
+    }
+    #modal-transaksi .modal-body {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+    }
+
+    /* Full Height Modal on Mobile */
+    @media (max-width: 991.98px) {
+        #modal-transaksi .modal-dialog {
+            margin: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #modal-transaksi .modal-content {
+            height: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+        #modal-transaksi .modal-content form {
+            height: 100% !important;
+        }
+    }
+</style>
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <!-- Page Title -->
+      <div class="col-6 col-md order-1">
+        <div class="page-pretitle">Keuangan</div>
+        <h2 class="page-title">Riwayat Transaksi</h2>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="col-6 col-md-auto order-2 order-md-3 d-flex justify-content-end">
+         <div class="d-flex align-items-center gap-2">
+            <!-- Mobile: Square Add Button -->
+            <a href="#" class="btn btn-primary btn-icon d-sm-none" id="btn-catat-transaksi-mobile">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            </a>
+            <!-- Desktop: Text Add Button -->
+            <a href="#" class="btn btn-primary d-none d-sm-inline-block" id="btn-catat-transaksi">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                Catat Transaksi
+            </a>
+         </div>
+      </div>
+
+      <!-- Filter Form (Mobile: Grid, Desktop: Flex) -->
+      <div class="col-12 col-md-auto order-3 order-md-2">
+         <form action="" method="GET">
+            <div class="row g-2 align-items-center">
+                <!-- Bulan -->
+                <div class="col-6 col-md-auto">
+                    <select name="bulan" class="form-select" onchange="this.form.submit()">
+                        <option value="">Semua Bulan</option>
+                        {% set list_bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'] %}
+                        {% for i in 1..12 %}
+                            <option value="{{ i }}" {{ filters.bulan == i ? 'selected' : '' }}>{{ list_bulan[i-1] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <!-- Jenis (Debit/Kredit) -->
+                 <div class="col-6 col-md-auto">
+                   <select name="jenis" class="form-select" onchange="this.form.submit()">
+                        <option value="">Semua Jenis</option>
+                        <option value="debit" {{ filters.jenis == 'debit' ? 'selected' : '' }}>Masuk</option>
+                        <option value="kredit" {{ filters.jenis == 'kredit' ? 'selected' : '' }}>Keluar</option>
+                   </select>
+                </div>
+                <!-- Kategori (Full on mobile, auto on desktop) -->
+                <div class="col-8 col-md-auto">
+                   <select name="kategori" class="form-select" onchange="this.form.submit()">
+                        <option value="">Semua Kategori</option>
+                        {% for kat in kategori_list %}
+                            <option value="{{ kat.id }}" {{ filters.kategori == kat.id ? 'selected' : '' }}>{{ kat.nama_kategori }}</option>
+                        {% endfor %}
+                   </select>
+                </div>
+                <!-- Buttons -->
+                <div class="col-4 col-md-auto d-flex gap-2">
+                     <a href="{{ base_url }}/transaksi" class="btn btn-white btn-icon" title="Reset Filter">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                    </a>
+                </div>
+            </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {# Sub-navigasi Tab Keuangan di Mobile #}
+    <ul class="nav nav-tabs nav-fill mb-3 d-lg-none finance-mobile-tabs">
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/transaksi" {% if active_menu in ['transaksi', 'transaksi_keamanan'] %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4z" /></svg>
+          Riwayat Transaksi
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/laporan/periode{% if user.user_role == 'keamanan' %}?id_kas=2{% endif %}" {% if active_menu in ['laporan', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda'] %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" /></svg>
+          Laporan
+        </a>
+      </li>
+      {% if user.user_role == 'keamanan' %}
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'denda_jaga' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/keamanan/denda" {% if active_menu == 'denda_jaga' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+          Denda
+        </a>
+      </li>
+      {% endif %}
+      {% if user.user_role != 'keamanan' %}
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'bantu_hitung' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/bantu-hitung" {% if active_menu == 'bantu_hitung' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 13.5l4 -4" /><path d="M16 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M7.5 10.5l4 4" /><path d="M16 7a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M13.5 7.5l-4 4" /></svg>
+          Rekon Kas
+        </a>
+      </li>
+      {% endif %}
+    </ul>
+
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+
+    <div class="card d-none d-lg-block">
+      <div class="table-responsive">
+        <table class="table table-vcenter table-mobile-md card-table">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Keterangan</th>
+              <th>Kategori</th>
+              <th>Jenis</th>
+              <th class="text-end">Jumlah</th>
+              <th class="w-1"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in transaksi_list %}
+            <tr>
+              <td data-label="Tanggal">
+                  <div class="text-muted">{{ row.tanggal|date("d/m/Y") }}</div>
+              </td>
+              <td data-label="Keterangan">
+                <div class="font-weight-medium">{{ row.keterangan }}</div>
+                {% if row.pihak_kedua %}
+                  <div class="text-muted small">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="7" r="4" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg>
+                    {{ row.pihak_kedua }}
+                  </div>
+                {% endif %}
+
+              </td>
+              <td data-label="Kategori">
+                  <span class="badge bg-azure-lt">{{ row.nama_kategori }}</span>
+              </td>
+              <td data-label="Jenis">
+                {% if row.jenis == 'debit' %}
+                  <span class="status status-green">Masuk</span>
+                {% else %}
+                  <span class="status status-red">Keluar</span>
+                {% endif %}
+              </td>
+              <td data-label="Jumlah" class="text-end fw-bold {{ row.jenis == 'debit' ? 'text-green' : 'text-red' }}">
+                Rp {{ row.jumlah|number_format(0, ',', '.') }}
+              </td>
+              <td class="d-print-none">
+                <div class="d-flex align-items-center justify-content-end gap-2">
+                    <a href="javascript:void(0)" 
+                       onclick="cetakStruk({{ row.id }})"
+                      class="btn btn-secondary btn-icon p-2 text-white"
+                      title="Cetak Kuitansi/Struk">
+                        <svg xmlns="http://www.w3.org/2000/svg"
+                            class="icon"
+                            width="24" height="24"
+                            viewBox="0 0 24 24"
+                            stroke-width="2"
+                            stroke="currentColor"
+                            fill="none"
+                            stroke-linecap="round"
+                            stroke-linejoin="round">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                            <path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" />
+                            <path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" />
+                            <rect x="7" y="13" width="10" height="8" rx="2" />
+                        </svg>
+                    </a>
+                    
+                    <div class="dropdown">
+                      <button class="btn btn-icon btn-ghost-secondary" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                      </button>
+                      <div class="dropdown-menu dropdown-menu-end">
+                         <h6 class="dropdown-header">Aksi</h6>
+                         <button type="button" class="dropdown-item btn-edit" 
+                            data-id="{{ row.id }}"
+                            data-tanggal="{{ row.tanggal }}"
+                            data-kas="{{ row.id_kas }}"
+                            data-kategori="{{ row.id_kategori }}"
+                            data-jenis="{{ row.jenis }}"
+                            data-jumlah="{{ row.jumlah }}"
+                            data-keterangan="{{ row.keterangan }}"
+                            data-pihak="{{ row.pihak_kedua }}"
+                            data-kegiatan="{{ row.id_kegiatan }}"
+                            data-bukti="{{ row.path_bukti }}"
+                            title="Edit">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-edit me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 20h4l10.5 -10.5a1.5 1.5 0 0 0 -4 -4l-10.5 10.5v4" /><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" /></svg>
+                            Edit Transaksi
+                         </button>
+                         <div class="dropdown-divider"></div>
+                         <button type="button" class="dropdown-item text-danger" onclick="confirmDelete('{{ base_url }}/transaksi/hapus/{{ row.id }}');" title="Hapus">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-trash me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                            Hapus Transaksi
+                         </button>
+                      </div>
+                    </div>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center p-4">Belum ada transaksi.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    
+    <!-- MOBILE VIEW (Compact Card Standardized) -->
+    <div class="row row-cards d-lg-none">
+        {% for row in transaksi_list %}
+        <div class="col-12">
+            <div class="card card-premium shadow-sm mb-2">
+                <div class="card-status-top {{ row.jenis == 'debit' ? 'bg-green' : 'bg-danger' }}"></div>
+                <div class="card-body p-3">
+                    
+                    <!-- Header: Date & Kebab -->
+                    <div class="d-flex align-items-center mb-2">
+                        <div class="text-secondary small">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><rect x="4" y="5" width="16" height="16" rx="2" /><line x1="16" y1="3" x2="16" y2="7" /><line x1="8" y1="3" x2="8" y2="7" /><line x1="4" y1="11" x2="20" y2="11" /><line x1="11" y1="15" x2="12" y2="15" /><line x1="12" y1="15" x2="12" y2="18" /></svg>
+                             {{ row.tanggal|date("d M Y") }}
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="ms-auto d-flex align-items-center gap-2">
+                            <div class="dropdown">
+                                <a href="#" class="btn btn-ghost-secondary btn-icon btn-sm" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-end dropdown-menu-mobile-sheet">
+                                    <button type="button" class="dropdown-item btn-edit" 
+                                        data-id="{{ row.id }}"
+                                        data-tanggal="{{ row.tanggal }}"
+                                        data-kas="{{ row.id_kas }}"
+                                        data-kategori="{{ row.id_kategori }}"
+                                        data-jenis="{{ row.jenis }}"
+                                        data-jumlah="{{ row.jumlah }}"
+                                        data-keterangan="{{ row.keterangan }}"
+                                        data-pihak="{{ row.pihak_kedua }}"
+                                        data-kegiatan="{{ row.id_kegiatan }}"
+                                        data-page="{{ pagination.current_page }}"
+                                        data-bukti="{{ row.path_bukti }}">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 20h4l10.5 -10.5a1.5 1.5 0 0 0 -4 -4l-10.5 10.5v4" /><line x1="13.5" y1="6.5" x2="17.5" y2="10.5" /></svg>
+                                        Edit Transaksi
+                                    </button>
+                                    <div class="dropdown-divider"></div>
+                                    <button type="button" class="dropdown-item text-danger" onclick="confirmDelete('{{ base_url }}/transaksi/hapus/{{ row.id }}')">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                        Hapus Transaksi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Title & Nominal -->
+                    <h3 class="card-title mb-2">{{ row.keterangan }}</h3>
+                    <div class="fs-2 fw-bold mb-2 {{ row.jenis == 'debit' ? 'text-green' : 'text-danger' }}">
+                        {{ row.jenis == 'debit' ? '+' : '-' }} Rp {{ row.jumlah|number_format(0, ',', '.') }}
+                    </div>
+
+                    <!-- Details & Print -->
+                    <div class="row align-items-center mt-2">
+                        <div class="col">
+                            <div class="row g-2 text-muted small align-items-center">
+                                <div class="col-auto">
+                                    <span class="badge badge-sm bg-azure-lt">{{ row.nama_kategori }}</span>
+                                </div>
+                                {% if row.pihak_kedua %}
+                                <div class="col-auto d-flex align-items-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-user me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="7" r="4" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /></svg>
+                                    {{ row.pihak_kedua }}
+                                </div>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <a href="javascript:void(0)"
+                              onclick="cetakStruk({{ row.id }})"
+                              class="btn btn-secondary btn-icon p-2 text-white"
+                              title="Cetak Kuitansi">
+                                <svg xmlns="http://www.w3.org/2000/svg"
+                                    class="icon"
+                                    width="24" height="24"
+                                    viewBox="0 0 24 24"
+                                    stroke-width="2"
+                                    stroke="currentColor"
+                                    fill="none"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round">
+                                    <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+                                    <path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" />
+                                    <path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" />
+                                    <rect x="7" y="13" width="10" height="8" rx="2" />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="d-none d-lg-block">
+        {% include "partials/pagination.twig" %}
+    </div>
+    <div class="d-lg-none mt-3 pb-4 mb-4">
+        {% include "partials/pagination.twig" %}
+    </div>
+  </div>
+</div>
+
+{# MODAL CATAT TRANSAKSI #}
+{% import "macros/honorific.twig" as h %}
+<div class="modal modal-blur fade" id="modal-transaksi" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content">
+      <form action="{{ action_url }}" method="POST" enctype="multipart/form-data">
+        {{ csrf_field | raw }}
+
+        <input type="hidden" name="id" id="input-id">
+        <input type="hidden" name="page" id="input-page">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-title">Catat Transaksi Baru</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+            <!-- Template Selection -->
+            <div class="mb-4 p-3 bg-azure-lt rounded border border-azure">
+                <label class="form-label text-azure fw-bold">🚀 Isi Cepat dengan Template</label>
+                <div class="row g-2">
+                    <div class="col">
+                        <select id="pilihTemplate" class="form-select">
+                            <option value="">-- Pilih Template Transaksi --</option>
+                            {% for t in template_list %}
+                                <option value="{{ t.id }}" 
+                                    data-uraian="{{ t.uraian }}"
+                                    data-pihak="{{ t.pihak_kedua }}"
+                                    data-kategori="{{ t.id_kategori }}"
+                                    data-jenis="{{ t.jenis }}"
+                                    data-jumlah="{{ t.jumlah }}">
+                                    {{ t.uraian }} (Rp {{ t.jumlah|number_format(0,',','.') }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Content -->
+            <div class="mb-3">
+              <label class="form-label required">Tanggal Transaksi</label>
+              <input type="date" class="form-control" name="tanggal" value="{{ 'now'|date('Y-m-d') }}" required>
+            </div>
+
+            <div class="row">
+              {% if user.user_role == 'keamanan' %}
+              <input type="hidden" name="id_kas" value="2" id="input-kas-hidden">
+              <div class="col-md-12">
+                <div class="mb-3">
+                  <label class="form-label required">Kategori</label>
+                  <select class="form-select" name="id_kategori" id="select-kategori" required>
+                    <option value="">-- Pilih Kategori --</option>
+                    {% for kat in kategori_list %}
+                      <option value="{{ kat.id }}" data-jenis="{{ kat.jenis_kategori }}">
+                        {{ kat.nama_kategori }} ({{ kat.jenis_kategori|capitalize }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              {% else %}
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label class="form-label required">Sumber Kas</label>
+                  <select class="form-select" name="id_kas" required>
+                    {% for kas in kas_list %}
+                      <option value="{{ kas.id }}">{{ kas.nama_kas }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="mb-3">
+                  <label class="form-label required">Kategori</label>
+                  <select class="form-select" name="id_kategori" id="select-kategori" required>
+                    <option value="">-- Pilih Kategori --</option>
+                    {% for kat in kategori_list %}
+                      <option value="{{ kat.id }}" data-jenis="{{ kat.jenis_kategori }}">
+                        {{ kat.nama_kategori }} ({{ kat.jenis_kategori|capitalize }})
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              {% endif %}
+            </div>
+
+            {% set has_active_kegiatan = false %}
+            {% for keg in list_kegiatan %}
+                {% if keg.status != 'selesai' and keg.status != 'batal' %}
+                    {% set has_active_kegiatan = true %}
+                {% endif %}
+            {% endfor %}
+
+            {% if has_active_kegiatan %}
+            <div class="mb-3">
+                <label class="form-label">Proyek / Kegiatan (Opsional)</label>
+                <select class="form-select" name="id_kegiatan" id="select-kegiatan">
+                    <option value="">-- Tidak Terkait Kegiatan --</option>
+                    {% for keg in list_kegiatan %}
+                        {% if keg.status != 'selesai' and keg.status != 'batal' %}
+                        <option value="{{ keg.id }}">{{ keg.nama_kegiatan }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <small class="form-hint">Pilih jika transaksi ini bagian dari anggaran kegiatan khusus.</small>
+            </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="form-label required">Jenis Arus Kas</label>
+                <select class="form-select" name="jenis" id="select-jenis" required>
+                    <option value="debit">Pemasukan (Debit)</option>
+                    <option value="kredit">Pengeluaran (Kredit)</option>
+                </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label required">Nominal (Rp)</label>
+              <div class="input-group">
+                <span class="input-group-text">Rp</span>
+                <input type="number" class="form-control font-monospace" name="jumlah" id="input-jumlah" placeholder="0" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label required">Keterangan / Uraian</label>
+              <textarea class="form-control" name="keterangan" id="input-keterangan" rows="2" placeholder="Contoh: Pembelian alat kebersihan..." required></textarea>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Pihak Kedua (Opsional)</label>
+              <input type="text" class="form-control" name="pihak_kedua" id="input-pihak" list="list-pihak" placeholder="Nama Toko / Orang / Penerima" autocomplete="off">
+              <datalist id="list-pihak">
+                  {% for w in list_warga %}
+                    <option value="{{ h.sapaan(w.jenis_kelamin, w.status_perkawinan) }}{{ w.nama_warga }}">
+                  {% endfor %}
+              </datalist>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label">Upload Bukti / Nota (Opsional)</label>
+                
+                <!-- Link Existing Proof -->
+                <div id="link-bukti-exist" class="mb-2" style="display:none;">
+                    <a href="#" target="_blank" class="btn btn-sm btn-outline-primary active w-100">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6.5 -6.5" /></svg>
+                        Lihat Bukti Terupload
+                    </a>
+                </div>
+
+                <input type="file" name="bukti" class="form-control">
+                <small class="form-hint">Format: JPG, PNG, PDF. Maks 2MB.</small>
+            </div>
+
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary ms-auto">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+            Simpan Transaksi
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+    // Manual Modal Control (Functionality from Iuran Page)
+    function openModal() {
+        var modalElement = document.getElementById('modal-transaksi');
+        if(modalElement) {
+            modalElement.classList.add('show');
+            modalElement.style.display = 'block';
+            modalElement.removeAttribute('aria-hidden');
+            modalElement.setAttribute('aria-modal', 'true');
+            modalElement.setAttribute('role', 'dialog');
+            document.body.classList.add('modal-open');
+            
+            // Create backdrop
+            if (!document.getElementById('modalBackdrop')) {
+                var backdrop = document.createElement('div');
+                backdrop.className = 'modal-backdrop fade show';
+                backdrop.id = 'modalBackdrop';
+                document.body.appendChild(backdrop);
+            }
+        }
+    }
+
+    function closeModal() {
+        var modalElement = document.getElementById('modal-transaksi');
+        if(modalElement) {
+            modalElement.classList.remove('show');
+            modalElement.style.display = 'none';
+            modalElement.setAttribute('aria-hidden', 'true');
+            modalElement.removeAttribute('aria-modal');
+            modalElement.removeAttribute('role');
+            document.body.classList.remove('modal-open');
+            
+            // Remove backdrop
+            var backdrop = document.getElementById('modalBackdrop');
+            if (backdrop) {
+                backdrop.remove();
+            }
+        }
+    }
+
+    // Close on Backdrop Click
+    document.addEventListener('click', function(e) {
+        if (e.target.id === 'modalBackdrop') {
+            closeModal();
+        }
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const modalElement = document.getElementById('modal-transaksi');
+        // Bind Tombol Trigger (Tambah) - Desktop & Mobile
+        const triggerBtns = document.querySelectorAll('#btn-catat-transaksi, #btn-catat-transaksi-mobile');
+        triggerBtns.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                // Reset Form
+                document.getElementById('input-id').value = '';
+                document.getElementById('input-page').value = '';
+                document.getElementById('modal-title').innerText = 'Catat Transaksi Baru';
+                document.querySelector('form').reset();
+                // Set default date
+                document.querySelector('input[name="tanggal"]').value = new Date().toISOString().split('T')[0];
+                
+                // Reset Proof Link
+                document.getElementById('link-bukti-exist').style.display = 'none';
+
+                openModal();
+            });
+        });
+
+        // Bind Tombol Edit
+        document.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const id = this.getAttribute('data-id');
+                const tanggal = this.getAttribute('data-tanggal');
+                const kas = this.getAttribute('data-kas');
+                const kategori = this.getAttribute('data-kategori');
+                const jenis = this.getAttribute('data-jenis');
+                const jumlah = this.getAttribute('data-jumlah');
+                const keterangan = this.getAttribute('data-keterangan');
+                const pihak = this.getAttribute('data-pihak');
+                const kegiatan = this.getAttribute('data-kegiatan');
+                const page = this.getAttribute('data-page');
+                const bukti = this.getAttribute('data-bukti'); // Get Proof Path
+
+                let elId = document.getElementById('input-id');
+                let elPage = document.getElementById('input-page');
+                let elTanggal = document.querySelector('input[name="tanggal"]');
+                let elKas = document.querySelector('select[name="id_kas"]');
+                let elKategori = document.querySelector('select[name="id_kategori"]');
+                let elKegiatan = document.querySelector('select[name="id_kegiatan"]');
+                let elJenis = document.querySelector('select[name="jenis"]');
+                let elJumlah = document.getElementById('input-jumlah');
+                let elKeterangan = document.getElementById('input-keterangan');
+                let elPihak = document.getElementById('input-pihak');
+
+                if(elId) elId.value = id;
+                if(elPage) elPage.value = page;
+                if(elTanggal) elTanggal.value = tanggal;
+                if(elKas) elKas.value = kas;
+                if(elKategori) elKategori.value = kategori;
+                if(elKegiatan) elKegiatan.value = kegiatan;
+                if(elJenis) elJenis.value = jenis;
+                if(elJumlah) elJumlah.value = jumlah;
+                if(elKeterangan) elKeterangan.value = keterangan;
+                if(elPihak) elPihak.value = pihak;
+
+                // Handle Proof Link
+                let elLinkBukti = document.querySelector('#link-bukti-exist a');
+                let divLinkBukti = document.getElementById('link-bukti-exist');
+                if(bukti && bukti !== "") {
+                    elLinkBukti.href = "{{ base_url }}/" + bukti;
+                    divLinkBukti.style.display = 'block';
+                } else {
+                    divLinkBukti.style.display = 'none';
+                }
+
+                let elTitle = document.getElementById('modal-title');
+                if(elTitle) elTitle.innerText = 'Edit Transaksi';
+                openModal();
+            });
+        });
+
+        // Bind Tombol Close
+        modalElement.querySelectorAll('[data-bs-dismiss="modal"]').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                closeModal();
+            });
+        });
+    });
+
+    // Delete Confirmation
+    function confirmDelete(url) {
+        Swal.fire({
+            title: 'Hapus Transaksi?',
+            text: "Data yang dihapus tidak dapat dikembalikan!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, Hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = url;
+            }
+        });
+    }
+
+    // Modal & Form Logic (Remaining logic for template/auto-fill)
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1. Logic Pilih Template
+        const templateSelect = document.getElementById('pilihTemplate');
+        if (templateSelect) {
+            templateSelect.addEventListener('change', function() {
+                const opt = this.options[this.selectedIndex];
+                if (opt.value) {
+                    let elKet = document.getElementById('input-keterangan');
+                    let elPihak = document.getElementById('input-pihak');
+                    let elJml = document.getElementById('input-jumlah');
+                    let elKat = document.getElementById('select-kategori');
+                    let elJns = document.getElementById('select-jenis');
+
+                    if(elKet) elKet.value = opt.getAttribute('data-uraian');
+                    if(elPihak) elPihak.value = opt.getAttribute('data-pihak');
+                    if(elJml) elJml.value = opt.getAttribute('data-jumlah');
+                    if(elKat) elKat.value = opt.getAttribute('data-kategori');
+                    if(elJns) elJns.value = opt.getAttribute('data-jenis');
+                }
+            });
+        }
+
+        // 2. Logic Auto Jenis
+        const katSelect = document.getElementById('select-kategori');
+        const jenisSelect = document.getElementById('select-jenis');
+        if (katSelect && jenisSelect) {
+            katSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                let jenis = selectedOption.getAttribute('data-jenis');
+                
+                // Mapping mismatch
+                if (jenis === 'pemasukan') jenis = 'debit';
+                if (jenis === 'pengeluaran') jenis = 'kredit';
+
+                if (jenis && jenisSelect) {
+                    jenisSelect.value = jenis;
+                }
+            });
+        }
+
+    });
+
+    // --- DIRECT PRINT LOGIC ---
+    function cetakStruk(id) {
+        // Fetch Data & Settings via API
+        fetch('{{ base_url }}/transaksi/get-json/' + id)
+            .then(res => res.json())
+            .then(json => {
+                if(json.status !== 'success') {
+                    alert('Gagal mengambil data transaksi');
+                    return;
+                }
+
+                const t = json.data;
+                const s = json.settings;
+                const modeDriver = s.mode_driver_printer || 'usb';
+
+                if(modeDriver === 'usb') {
+                    // Default / USB Mode: Open Preview Tab
+                    window.open('{{ base_url }}/transaksi/bukti/' + id, '_blank');
+                } else {
+                    // Bluetooth Mode: Prepare RawBT Intent
+                    printDirectBluetooth(t, s);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Terjadi kesalahan koneksi.');
+            });
+    }
+
+    function printDirectBluetooth(t, s) {
+        var builder = new EscPosBuilder();
+        builder.init();
+        builder.font('A'); 
+        builder.bold(true);
+        builder.doubleStrike(true);
+        
+        builder.align('center');
+        builder.textLine('BUKTI TRANSAKSI');
+        builder.textLine(s.nama_rt || 'PENGURUS RT');
+        
+        // Header: Display CURRENT print time (not transaction time)
+        const now = new Date();
+        const nowDay = String(now.getDate()).padStart(2, '0');
+        const nowMonth = String(now.getMonth() + 1).padStart(2, '0');
+        const nowYear = now.getFullYear();
+        const nowHour = String(now.getHours()).padStart(2, '0');
+        const nowMin = String(now.getMinutes()).padStart(2, '0');
+        const printTime = `${nowDay}/${nowMonth}/${nowYear} ${nowHour}:${nowMin}`;
+        
+        builder.textLine(printTime);
+        builder.line('-');
+        
+        builder.align('left');
+        
+        // Transaction details: Parse transaction date for 'Tanggal:' field
+        let formattedDateShort = t.tanggal;
+        try {
+            let dateStr = String(t.tanggal).replace(' ', 'T');
+            let d = new Date(dateStr);
+            if(!isNaN(d.getTime())) {
+                const day = String(d.getDate()).padStart(2, '0');
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const yearShort = String(d.getFullYear()).slice(-2);
+                formattedDateShort = `${day}/${month}/${yearShort}`;
+            }
+        } catch(e) {}
+        
+        builder.textLine('ID Transaksi: #' + t.id);
+        builder.textLine('Tanggal: ' + formattedDateShort);
+        
+        let nama = t.nama_warga || t.pihak_kedua || null;
+        if(nama) {
+            builder.textLine('Nama: ' + nama);
+        }
+
+        builder.textLine('Kategori: ' + (t.nama_kategori || '-'));
+        builder.feed(1);
+        
+        builder.line('-');
+        builder.textLine('Keterangan:');
+        builder.textLine(t.keterangan || '-');
+        builder.line('-');
+
+        builder.align('right');
+        builder.size(2, 1);
+        let nominal = new Intl.NumberFormat('id-ID').format(t.jumlah);
+        builder.textLine('Rp ' + nominal);
+        builder.size(1, 1);
+        
+        builder.line('-');
+        builder.align('center');
+        builder.textLine('LUNAS');
+        builder.print(); 
+    }
+</script>
+{% include 'partials/escpos_js.twig' %}
+{% endblock %}

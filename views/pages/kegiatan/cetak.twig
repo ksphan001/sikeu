@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Laporan Kegiatan - {{ p.nama_kegiatan }}</title>
+    <style>
+        /* Reset & Base */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        /* Layout Halaman A4 */
+        .page-sheet {
+            width: 210mm;
+            min-height: 297mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* --- LAYOUT HEADER / KOP --- */
+        .kop-container {
+            position: relative;
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+        
+        .logo {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            max-width: 80px;
+            max-height: 80px;
+        }
+
+        .kop-text { 
+            text-align: center; 
+            width: 100%;
+            padding-left: 90px; padding-right: 10px;
+        }
+
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- JUDUL LAPORAN --- */
+        .judul-container { text-align: center; margin-bottom: 20px; margin-top: 10px; }
+        .judul-laporan { font-weight: bold; font-size: 12pt; text-decoration: underline; text-transform: uppercase; margin-bottom: 5px; }
+        .meta-info { font-size: 11pt; font-weight: bold; }
+
+        /* --- TABEL DATA --- */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 10pt; }
+        th, td { border: 1px solid #000; padding: 5px; vertical-align: top; }
+        th { background-color: #f2f2f2; text-align: center; font-weight: bold; }
+        
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .text-bold { font-weight: bold; }
+        
+        /* --- INFO BOX --- */
+        .info-table { width: 100%; border: none; margin-bottom: 20px; }
+        .info-table td { border: none; padding: 3px; }
+        .label { width: 130px; font-weight: bold; }
+        .titik { width: 10px; }
+
+        /* --- TANDA TANGAN --- */
+        .ttd-container {
+            width: 100%; margin-top: 30px; display: table; page-break-inside: avoid;
+        }
+        .ttd-box { display: table-cell; width: 33.33%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 70px; }
+
+        /* --- TOMBOL UTILITY --- */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+        .btn-close { background: #6c757d; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            @page { size: A4; margin: 15mm 20mm 20mm 20mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak Laporan</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn btn-close">Tutup</button>
+    </div>
+
+    <div class="page-sheet">
+        <!-- KOP SURAT (Identical to Financial Report) -->
+        <div class="kop-container">
+            {% if settings.logo_path %}
+                <img src="{{ base_url }}/{{ settings.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ settings.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ settings.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ settings.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ settings.nama_rt|default('RT. 02/RW. 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <div class="judul-container">
+            <div class="judul-laporan">LAPORAN PERTANGGUNGJAWABAN KEGIATAN</div>
+            <div class="meta-info">{{ p.nama_kegiatan|upper }}</div>
+        </div>
+
+        <!-- KEGIATAN INFO -->
+        <table class="info-table">
+            <tr>
+                <td class="label">Pelaksanaan</td>
+                <td class="titik">:</td>
+                <td>{{ p.tanggal_mulai|date('d F Y')| tanggal_indo }} s/d {{ p.tanggal_selesai|date('d F Y')| tanggal_indo }}</td>
+            </tr>
+            <tr>
+                <td class="label">Ketua Panitia</td>
+                <td class="titik">:</td>
+                <td style="text-transform: capitalize;">{{ p.ketua_panitia ?: '-' }}</td>
+            </tr>
+             <tr>
+                <td class="label">Keterangan</td>
+                <td class="titik">:</td>
+                <td>{{ p.keterangan ?: '-' }}</td>
+            </tr>
+        </table>
+
+        <!-- RINGKASAN ANGGARAN -->
+        <div style="border: 1px solid #000; padding: 10px; margin-bottom: 20px;">
+            <table class="info-table" style="margin: 0;">
+                <tr>
+                    <td class="label">Anggaran</td>
+                    <td class="titik">:</td>
+                    <td class="text-right text-bold">Rp {{ p.anggaran|number_format(0,',','.') }}</td>
+                </tr>
+                <tr>
+                    <td class="label">Total Pemasukan</td>
+                    <td class="titik">:</td>
+                    <td class="text-right">Rp {{ laporan.total_masuk|number_format(0,',','.') }}</td>
+                </tr>
+                 <tr>
+                    <td class="label">Total Pengeluaran</td>
+                    <td class="titik">:</td>
+                    <td class="text-right">Rp {{ laporan.total_keluar|number_format(0,',','.') }}</td>
+                </tr>
+                <tr>
+                    <td colspan="3" style="border-bottom: 1px dashed #000; height: 5px;"></td>
+                </tr>
+                 <tr>
+                    <td class="label" style="padding-top: 8px;">Sisa Dana</td>
+                    <td class="titik" style="padding-top: 8px;">:</td>
+                    <td class="text-right text-bold" style="padding-top: 8px;">Rp {{ (laporan.total_masuk - laporan.total_keluar)|number_format(0,',','.') }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- TABEL RINCIAN -->
+        <h4 style="margin: 10px 0; text-decoration: underline;">Rincian Transaksi</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 5%;">No</th>
+                    <th style="width: 15%;">Tanggal</th>
+                    <th>Uraian</th>
+                    <th style="width: 15%;">Debet (Masuk)</th>
+                    <th style="width: 15%;">Kredit (Keluar)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set no = 1 %}
+                {% for t in transaksi %}
+                <tr>
+                    <td class="text-center">{{ no }}</td>
+                    <td class="text-center">{{ t.tanggal|date('d/m/Y')|tanggal_indo }}</td>
+                    <td>
+                        {{ t.keterangan }}
+                        {% if t.pihak_kedua %}
+                            <br><small><i>({{ t.pihak_kedua }})</i></small>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">
+                        {{ t.jenis == 'debit' ? t.jumlah|number_format(0,',','.') : '-' }}
+                    </td>
+                    <td class="text-right">
+                        {{ t.jenis == 'kredit' ? t.jumlah|number_format(0,',','.') : '-' }}
+                    </td>
+                </tr>
+                {% set no = no + 1 %}
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center">Belum ada data transaksi.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                 <tr style="background-color: #f0f0f0; font-weight: bold;">
+                    <td colspan="3" class="text-center">TOTAL</td>
+                    <td class="text-right">{{ laporan.total_masuk|number_format(0,',','.') }}</td>
+                    <td class="text-right">{{ laporan.total_keluar|number_format(0,',','.') }}</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- TANDA TANGAN (3 Columns: Ketua RT - Ketua Panitia - Bendahara) -->
+        <div class="ttd-container">
+            <div class="ttd-box">
+                <p>Mengetahui,<br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p class="text-bold"><u>({{ settings.nama_ketua_rt ?: '......................' }})</u></p>
+            </div>
+             <div class="ttd-box">
+                <p><br>Ketua Panitia</p>
+                <div class="ttd-space"></div>
+                <p class="text-bold"><u>({{ p.ketua_panitia ?: '......................' }})</u></p>
+            </div>
+            <div class="ttd-box">
+                <p>{{ settings.kota_saja|default('Semarang') }}, {{ "now"|date("d F Y")|tanggal_indo }}<br>Bendahara</p>
+                <div class="ttd-space"></div>
+                <p class="text-bold"><u>({{ settings.nama_bendahara ?: '......................' }})</u></p>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>

@@ -1,0 +1,449 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <h2 class="page-title">Manajemen Aset & Inventaris</h2>
+        <div class="text-muted mt-1">Daftar barang dan aset milik RT</div>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+        <div class="btn-list">
+             <a href="{{ base_url }}/aset/laporan" target="_blank" class="btn btn-secondary">
+                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z" /></svg>
+                <span class="d-none d-sm-inline">Cetak Laporan</span>
+             </a>
+             <a href="#" class="btn btn-primary" onclick="openModalTambah()">
+              <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+              <span class="d-none d-sm-inline">Tambah Aset</span>
+            </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <!-- RINGKASAN KONDISI -->
+    <div class="row row-cards mb-3">
+        {% set total_aset = 0 %}
+        {% set baik = 0 %}
+        {% set rusak = 0 %}
+
+        {% for s in summary %}
+            {% set total_aset = total_aset + s.total %}
+            {% if s.kondisi == 'baik' %}
+                {% set baik = s.total %}
+            {% else %}
+                {% set rusak = rusak + s.total %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <span class="bg-blue text-white avatar">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M3 21l18 0" /><path d="M5 21v-14l8 -4l8 4v14" /><path d="M10 9a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /></svg>
+                            </span>
+                        </div>
+                        <div class="col">
+                            <div class="font-weight-medium">
+                                {{ total_aset }} Unit
+                            </div>
+                            <div class="text-muted">Total Aset</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <span class="bg-green text-white avatar">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+                            </span>
+                        </div>
+                        <div class="col">
+                            <div class="font-weight-medium">
+                                {{ baik }} Unit
+                            </div>
+                            <div class="text-muted">Kondisi Baik</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+         <div class="col-sm-6 col-lg-3">
+            <div class="card card-sm">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <span class="bg-orange text-white avatar">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 9v2m0 4v.01" /><path d="M5 19h14a2 2 0 0 0 1.84 -2.75l-7.1 -12.25a2 2 0 0 0 -3.5 0l-7.1 12.25a2 2 0 0 0 1.84 2.75z" /></svg>
+                            </span>
+                        </div>
+                        <div class="col">
+                            <div class="font-weight-medium">
+                                {{ rusak }} Unit
+                            </div>
+                            <div class="text-muted">Rusak / Hilang</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tampilan Mobile (Standardized Card) -->
+    <div class="row row-cards d-md-none">
+        {% for item in assets %}
+        <div class="col-12">
+            <div class="card card-sm">
+                <!-- Status Strip -->
+                {% set color = 'bg-dark' %}
+                {% if item.kondisi == 'baik' %}{% set color = 'bg-green' %}
+                {% elseif item.kondisi == 'rusak_ringan' %}{% set color = 'bg-yellow' %}
+                {% elseif item.kondisi == 'rusak_berat' %}{% set color = 'bg-red' %}
+                {% endif %}
+                <div class="card-status-top {{ color }}"></div>
+                
+                <div class="card-body">
+                    <!-- Header: Name, Qty, Kebab -->
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold fs-3 text-truncate pe-2">
+                                {{ item.nama_barang }}
+                            </div>
+                            <span class="badge bg-blue-lt">
+                                {{ item.jumlah }} Unit
+                            </span>
+                        </div>
+                        
+                        <!-- Kebab Menu -->
+                        <div class="dropdown">
+                            <a href="#" class="btn btn-link btn-icon text-muted" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-label="Menu Lainnya">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-dots-vertical" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <h6 class="dropdown-header">Aksi</h6>
+                                <button type="button" class="dropdown-item" onclick='editAset({{ item|json_encode|raw }})'>
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-edit me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7h-3a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-3" /><path d="M9 15h3l8.5 -8.5a1.5 1.5 0 0 0 -4 -4l-8.5 8.5v3" /><line x1="16" y1="5" x2="19" y2="8" /></svg>
+                                    Edit Aset
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <form action="{{ base_url }}/aset/hapus/{{ item.id }}" method="POST" onsubmit="confirmSubmit(event, this, 'Hapus Aset?', 'Data yang dihapus tidak dapat dikembalikan!', '#d33', 'Ya, Hapus')" class="d-block">
+                                    {{ csrf_field | raw }}
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-trash me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                        Hapus Aset
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Details -->
+                    <div class="mb-2">
+                        <div class="d-flex align-items-center mb-2 text-secondary small">
+                             <span class="text-muted me-2">Kode:</span>
+                             <span class="fw-bold">{{ item.kode_aset|default('-') }}</span>
+                        </div>
+                        
+                        <div class="d-flex align-items-start mb-2 text-secondary">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-map-pin me-2 text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="11" r="3" /><path d="M17.657 16.657l-4.243 4.243a3 3 0 0 1 -4.242 0l-4.244 -4.243a8 8 0 1 1 11.314 0z" /></svg>
+                             <span class="text-truncate">{{ item.lokasi }}</span>
+                        </div>
+
+                        <div class="d-flex align-items-center">
+                            {% if item.kondisi == 'baik' %}
+                                <span class="badge text-white bg-green">Baik</span>
+                            {% elseif item.kondisi == 'rusak_ringan' %}
+                                <span class="badge text-white bg-yellow">Rusak Ringan</span>
+                            {% elseif item.kondisi == 'rusak_berat' %}
+                                <span class="badge text-white bg-red">Rusak Berat</span>
+                            {% else %}
+                                <span class="badge text-white bg-dark">Hilang</span>
+                            {% endif %}
+                            
+                            {% if item.tanggal_beli %}
+                                <span class="ms-auto text-muted small">Beli: {{ item.tanggal_beli|date('d/m/Y') }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+             <div class="empty">
+                <div class="empty-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="9" y1="10" x2="9.01" y2="10" /><line x1="15" y1="10" x2="15.01" y2="10" /><path d="M9.5 15a3.5 3.5 0 0 0 5 0" /></svg>
+                </div>
+                <p class="empty-title">Belum ada data aset</p>
+                <p class="empty-subtitle text-muted">Silakan tambahkan data aset baru.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- TABEL DATA (Desktop Only) -->
+    <div class="card d-none d-md-block">
+      <div class="table-responsive">
+        <table class="table table-vcenter table-mobile-md card-table">
+          <thead>
+            <tr>
+              <th>Kode</th>
+              <th>Nama Aset</th>
+              <th>Lokasi</th>
+              <th>Kondisi</th>
+              <th>Jumlah</th>
+              <th class="w-1"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in assets %}
+            <tr>
+              <td><span class="text-muted">{{ item.kode_aset|default('-') }}</span></td>
+              <td>
+                <div class="font-weight-medium">{{ item.nama_barang }}</div>
+                {% if item.tanggal_beli %}
+                    <div class="text-muted small">Beli: {{ item.tanggal_beli|date('d/m/Y') }}</div>
+                {% endif %}
+              </td>
+              <td class="text-muted">{{ item.lokasi }}</td>
+              <td>
+                {% if item.kondisi == 'baik' %}
+                    <span class="badge text-white bg-green">Baik</span>
+                {% elseif item.kondisi == 'rusak_ringan' %}
+                    <span class="badge text-white bg-yellow">Rusak Ringan</span>
+                {% elseif item.kondisi == 'rusak_berat' %}
+                    <span class="badge text-white bg-red">Rusak Berat</span>
+                {% else %}
+                    <span class="badge text-white bg-dark">Hilang</span>
+                {% endif %}
+              </td>
+              <td>{{ item.jumlah }}</td>
+              <td>
+                <div class="dropdown">
+                  <button class="btn btn-icon btn-ghost-secondary" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end">
+                     <h6 class="dropdown-header">Aksi</h6>
+                     <button type="button" class="dropdown-item" onclick='editAset({{ item|json_encode|raw }})'>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-edit me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7h-3a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-3" /><path d="M9 15h3l8.5 -8.5a1.5 1.5 0 0 0 -4 -4l-8.5 8.5v3" /><line x1="16" y1="5" x2="19" y2="8" /></svg>
+                        Edit Aset
+                     </button>
+                     <div class="dropdown-divider"></div>
+                     <form action="{{ base_url }}/aset/hapus/{{ item.id }}" method="POST" onsubmit="confirmSubmit(event, this, 'Hapus Aset?', 'Data yang dihapus tidak dapat dikembalikan!', '#d33', 'Ya, Hapus')" class="d-block">
+                          {{ csrf_field | raw }}
+                          <button type="submit" class="dropdown-item text-danger">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-trash me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                            Hapus Aset
+                          </button>
+                      </form>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="text-center p-4">Belum ada data aset.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+       {% include "partials/pagination.twig" %}
+    </div>
+    <!-- Mobile Pagination -->
+    <div class="d-md-none mt-3 pb-4 mb-4">
+        {% include "partials/pagination.twig" %}
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TAMBAH/EDIT -->
+<div class="modal modal-blur fade" id="modal-aset" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+    <form action="" method="POST" class="modal-content" id="form-aset">
+      {{ csrf_field | raw }}
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-title">Tambah Aset Baru</h5>
+        <button type="button" class="btn-close" onclick="closeModalAset()" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="mb-3">
+                  <label class="form-label">Nama Barang</label>
+                  <input type="text" name="nama_barang" id="nama_barang" class="form-control" required>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="mb-3">
+                  <label class="form-label">Kode Aset (Opsional)</label>
+                  <input type="text" name="kode_aset" id="kode_aset" class="form-control" placeholder="CTH: INV-001">
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="mb-3">
+                    <label class="form-label">Jumlah</label>
+                    <input type="number" name="jumlah" id="jumlah" class="form-control" value="1" min="1" required>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                  <div class="mb-3">
+                    <label class="form-label">Kondisi</label>
+                    <select name="kondisi" id="kondisi" class="form-select">
+                        <option value="baik">Baik</option>
+                        <option value="rusak_ringan">Rusak Ringan</option>
+                        <option value="rusak_berat">Rusak Berat</option>
+                        <option value="hilang">Hilang</option>
+                    </select>
+                  </div>
+            </div>
+             <div class="col-lg-4">
+                <div class="mb-3">
+                    <label class="form-label">Lokasi</label>
+                    <input type="text" name="lokasi" id="lokasi" class="form-control" value="Gudang RT">
+                </div>
+            </div>
+        </div>
+        
+         <div class="row">
+            <div class="col-lg-6">
+                 <div class="mb-3">
+                    <label class="form-label">Tanggal Beli (Opsional)</label>
+                    <input type="date" name="tanggal_beli" id="tanggal_beli" class="form-control">
+                </div>
+            </div>
+             <div class="col-lg-6">
+                 <div class="mb-3">
+                    <label class="form-label">Harga Beli (Opsional)</label>
+                    <div class="input-group mb-2">
+                        <span class="input-group-text">Rp</span>
+                        <input type="number" name="harga_beli" id="harga_beli" class="form-control" placeholder="0">
+                    </div>
+                </div>
+            </div>
+         </div>
+
+        <div class="mb-3">
+          <label class="form-label">Keterangan / Spesifikasi</label>
+          <textarea class="form-control" name="keterangan" id="keterangan" rows="3"></textarea>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn me-auto" onclick="closeModalAset()">Batal</button>
+        <button type="submit" class="btn btn-primary" id="btn-save">Simpan Aset</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- BACKDROP -->
+<div class="modal-backdrop fade show" id="modal-backdrop" style="display: none;"></div>
+
+<script>
+function openModalTambah() {
+    document.getElementById('form-aset').action = "{{ base_url }}/aset/simpan";
+    document.getElementById('modal-title').innerText = "Tambah Aset Baru";
+    document.getElementById('btn-save').innerText = "Simpan Aset";
+    
+    // Reset Form
+    document.getElementById('nama_barang').value = '';
+    document.getElementById('kode_aset').value = '';
+    document.getElementById('jumlah').value = '1';
+    document.getElementById('kondisi').value = 'baik';
+    document.getElementById('lokasi').value = 'Gudang RT';
+    document.getElementById('tanggal_beli').value = '';
+    document.getElementById('harga_beli').value = '';
+    document.getElementById('keterangan').value = '';
+
+    showModal();
+}
+
+function editAset(data) {
+    document.getElementById('form-aset').action = "{{ base_url }}/aset/update/" + data.id;
+    document.getElementById('modal-title').innerText = "Edit Aset: " + data.nama_barang;
+    document.getElementById('btn-save').innerText = "Update Aset";
+
+    // Fill Data
+    document.getElementById('nama_barang').value = data.nama_barang;
+    document.getElementById('kode_aset').value = data.kode_aset || '';
+    document.getElementById('jumlah').value = data.jumlah;
+    document.getElementById('kondisi').value = data.kondisi;
+    document.getElementById('lokasi').value = data.lokasi || '';
+    document.getElementById('tanggal_beli').value = data.tanggal_beli || '';
+    document.getElementById('harga_beli').value = data.harga_beli || '';
+    document.getElementById('keterangan').value = data.keterangan || '';
+
+    showModal();
+}
+
+function showModal() {
+    var modal = document.getElementById('modal-aset');
+    var backdrop = document.getElementById('modal-backdrop');
+    
+    modal.classList.add('show');
+    modal.style.display = 'block';
+    backdrop.style.display = 'block';
+    document.body.classList.add('modal-open');
+}
+
+function closeModalAset() {
+    var modal = document.getElementById('modal-aset');
+    var backdrop = document.getElementById('modal-backdrop');
+    
+    modal.classList.remove('show');
+    modal.style.display = 'none';
+    backdrop.style.display = 'none';
+    document.body.classList.remove('modal-open');
+}
+
+// Close on escape
+document.addEventListener('keydown', function(event) {
+    if (event.key === "Escape") {
+        closeModalAset();
+    }
+});
+
+function confirmSubmit(e, form, title, text, confirmColor, confirmText) {
+    e.preventDefault();
+    Swal.fire({
+        title: title,
+        text: text,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: confirmColor,
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: confirmText,
+        cancelButtonText: 'Batal'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            form.submit();
+        }
+    });
+}
+</script>
+
+{% endblock %}

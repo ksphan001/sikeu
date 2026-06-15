@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <meta http-equiv="X-UA-Compatible" content="ie=edge"/>
+  <title>{{ title }} - SIKeu RT</title>
+
+  <link rel="icon" href="{{ base_url }}/assets/img/favicon.png" type="image/x-icon"/>
+  <link rel="shortcut icon" href="{{ base_url }}/assets/img/favicon.png" type="image/x-icon"/>
+
+  <link href="{{ base_url }}/assets/css/tabler.min.css" rel="stylesheet"/>
+  <link href="{{ base_url }}/assets/css/tabler-vendors.min.css" rel="stylesheet"/>
+
+  <script>
+    (function() {
+      // Robust suppression for browser extension errors
+      const suppress = (e) => {
+        if (e && (e.reason || e.message)) {
+           const msg = (e.reason && e.reason.message) ? e.reason.message : e.message;
+           if (msg && msg.includes('message channel closed')) {
+             e.preventDefault();
+             e.stopPropagation();
+             return true;
+           }
+        }
+      };
+      window.addEventListener('unhandledrejection', suppress);
+      window.addEventListener('error', suppress);
+    })();
+  </script>
+
+  {% block css %}{% endblock %}
+
+  <style>
+    @import url('https://rsms.me/inter/inter.css');
+    :root {
+      --tblr-font-sans-serif: 'Inter Var', -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica Neue, sans-serif;
+    }
+    body {
+      font-feature-settings: "cv03", "cv04", "cv11";
+    }
+
+    .table .btn-icon {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+    }
+
+    .table .btn-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    /* GLOBAL SETTING GAP TOMBOL AKSI */
+    .table .btn-list {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 3px; /* Atur jarak antar tombol di sini */
+    }
+
+    /* Sidebar Menu Hover */
+    .navbar-vertical .navbar-nav .nav-link:hover {
+      color: #46a2f8ff !important; /* Biru */
+      transition: color 0.1s;
+    }
+    .navbar-vertical .navbar-nav .nav-link:hover .nav-link-icon svg {
+      color: #037ef1ff !important;
+    }
+
+    /* Submenu Indentation & Color */
+    .navbar-vertical .navbar-nav .nav .nav-link {
+        padding-left: 2.6rem !important; /* Indentasi submenu */
+        font-size: 0.9rem;
+        color: #8c9fa5 !important; /* Warna default submenu (abu-abu) */
+    }
+    .navbar-vertical .navbar-nav .nav .nav-link:hover {
+        color: #46a2f8ff !important; /* Warna hover submenu (sama dengan menu utama) */
+    }
+
+    /* Sidebar Active State */
+    .navbar-vertical .navbar-nav .nav-link.active {
+        color: #ffffffff !important; /* Warna Teks Aktif (Biru) */
+        font-weight: bold;
+        background: rgba(70, 162, 248, 0.1); /* Opsional: Latar belakang tipis */
+    }
+    .navbar-vertical .navbar-nav .nav-link.active .nav-link-icon svg {
+        color: #ffffffff !important; /* Warna Ikon Aktif */
+    }
+
+    /* FIX: Hilangkan Celah/Gap Vertical Layout */
+    .page-wrapper {
+        padding-top: 0 !important;
+    }
+    .page-wrapper .navbar {
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border-radius: 0 !important;
+        left: 0 !important;
+    }
+
+    /* Responsive Table to Cards (Mobile View) */
+    @media (max-width: 767.98px) {
+      .table-responsive-mobile {
+        border: none !important;
+      }
+      .table-responsive-mobile thead {
+        display: none !important; /* Hide headers */
+      }
+      .table-responsive-mobile tbody,
+      .table-responsive-mobile tr,
+      .table-responsive-mobile td {
+        display: block !important;
+        width: 100% !important;
+      }
+      .table-responsive-mobile tr {
+        border: 1px solid rgba(101, 109, 119, 0.16) !important;
+        border-radius: 8px !important;
+        margin-bottom: 12px !important;
+        padding: 12px !important;
+        background: #fff !important;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
+      }
+      .table-responsive-mobile td {
+        border: none !important;
+        padding: 6px 0 !important;
+        text-align: left !important;
+      }
+      .table-responsive-mobile td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #626976;
+        margin-bottom: 4px;
+      }
+      .table-responsive-mobile td:last-child {
+        padding-top: 10px !important;
+        border-top: 1px solid rgba(101, 109, 119, 0.08) !important;
+        margin-top: 6px !important;
+      }
+      .table-responsive-mobile .btn-group {
+        display: flex !important;
+        width: 100% !important;
+      }
+      .table-responsive-mobile .btn-group .btn {
+        flex: 1 !important;
+        padding: 10px !important;
+        font-size: 0.95rem !important;
+      }
+      .table-responsive-mobile td:last-child .btn,
+      .table-responsive-mobile td:last-child a {
+        display: block !important;
+        width: 100% !important;
+        padding: 10px !important;
+        font-size: 0.95rem !important;
+        text-align: center !important;
+      }
+    }
+
+    /* Mobile full-width buttons utility */
+    @media (max-width: 575.98px) {
+      .btn-mobile-full {
+        width: 100% !important;
+      }
+      .btn-list-mobile-full {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+      }
+      .btn-list-mobile-full .btn {
+        margin: 0 !important;
+      }
+    }
+
+    /* Premium UI Card & Gradient Enhancements (dari Portal Warga) */
+    .card-premium {
+      border-radius: 16px !important;
+      border: 1px solid rgba(226, 232, 240, 0.8) !important;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02) !important;
+      overflow: hidden;
+    }
+    .card-premium-header {
+      background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%) !important;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.8) !important;
+      padding: 1.25rem 1.5rem !important;
+    }
+    .text-gradient-primary {
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .badge-premium {
+      padding: 0.35rem 0.65rem !important;
+      font-weight: 600 !important;
+      font-size: 0.7rem !important;
+      border-radius: 8px !important;
+    }
+
+    /* Bottom Navigation Bar for Premium Mobile Feel */
+    @media (max-width: 991.98px) {
+      body {
+        padding-bottom: 75px !important; /* Ruang untuk bottom nav di mobile */
+      }
+      body:has(.finance-mobile-tabs) {
+        padding-top: 50px !important; /* Ruang untuk top fixed tabs di keuangan mobile */
+      }
+      body:has(.finance-mobile-tabs) footer.footer {
+        display: none !important;
+      }
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-top: 1px solid rgba(226, 232, 240, 0.8);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        z-index: 1030;
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+      }
+      .bottom-nav-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        text-decoration: none !important;
+        font-size: 0.7rem;
+        font-weight: 500;
+        flex: 1;
+        height: 100%;
+      }
+      .bottom-nav-item a {
+        text-decoration: none !important;
+        color: inherit;
+      }
+      .bottom-nav-item svg {
+        width: 22px;
+        height: 22px;
+        margin-bottom: 2px;
+      }
+      .bottom-nav-item:hover, .bottom-nav-item:hover a {
+        color: #206bc4 !important;
+        text-decoration: none !important;
+      }
+      .bottom-nav-item.active, .bottom-nav-item.active a {
+        color: #206bc4 !important;
+        font-weight: 600;
+        text-decoration: none !important;
+      }
+      .bottom-nav-item.active svg {
+        color: #206bc4 !important;
+      }
+      
+      /* Sembunyikan default hamburger toggler bawaan tabler di top header */
+      .navbar-toggler {
+        display: none !important;
+      }
+
+      /* Sembunyikan bar hitam top header di mobile */
+      aside.navbar-vertical {
+        background: transparent !important;
+        border-bottom: none !important;
+        min-height: 0 !important;
+        height: 0 !important;
+        padding: 0 !important;
+        position: absolute !important;
+        width: 100% !important;
+        z-index: 1040 !important;
+        box-shadow: none !important;
+      }
+      
+      /* Pastikan laci menu collapse tetap tampil penuh dengan background gelap saat dibuka */
+      aside.navbar-vertical .navbar-collapse {
+        background: #1e293b !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 60px !important; /* Di atas bottom nav */
+        z-index: 1050 !important;
+        padding: 20px !important;
+        overflow-y: auto !important;
+        margin: 0 !important;
+      }
+
+      /* Gaya Fixed Tabs Keuangan di Mobile */
+      .finance-mobile-tabs {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: 52px !important;
+        background: rgba(255, 255, 255, 0.9) !important;
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+        z-index: 1020 !important;
+        margin: 0 !important;
+        border-bottom: 1px solid rgba(226, 232, 240, 0.6) !important;
+        display: flex !important;
+        justify-content: space-around !important;
+        align-items: center !important;
+        padding: 0 8px !important;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03) !important;
+      }
+      .finance-mobile-tabs .nav-item {
+        flex: 1 !important;
+        height: 100% !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+      }
+      .finance-mobile-tabs .nav-link {
+        border: none !important;
+        height: 70% !important;
+        width: 92% !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 0 4px !important;
+        border-radius: 8px !important;
+        font-size: 0.72rem !important;
+        font-weight: 600 !important;
+        color: #64748b !important;
+        transition: all 0.2s ease !important;
+        background: transparent !important;
+      }
+      .finance-mobile-tabs .nav-link svg {
+        width: 15px !important;
+        height: 15px !important;
+        margin-right: 4px !important;
+        margin-bottom: 0 !important;
+        stroke-width: 2 !important;
+      }
+      .finance-mobile-tabs .nav-link.active {
+        background: rgba(32, 107, 196, 0.08) !important;
+        color: #206bc4 !important;
+        font-weight: 700 !important;
+        border-bottom: none !important;
+      }
+      .finance-mobile-tabs .nav-link.active svg {
+        color: #206bc4 !important;
+      }
+
+      /* Mobile Bottom Sheet Dropdown Menu Styles */
+      .dropdown-menu-mobile-sheet {
+        position: fixed !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        top: auto !important;
+        transform: translateY(100%) !important;
+        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        border-radius: 20px 20px 0 0 !important;
+        border: none !important;
+        box-shadow: 0 -8px 32px rgba(15, 23, 42, 0.15) !important;
+        padding: 24px 16px 24px 16px !important;
+        z-index: 1060 !important;
+        display: block !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        background: #ffffff !important;
+      }
+      .dropdown-menu-mobile-sheet::before {
+        content: "" !important;
+        display: block !important;
+        width: 36px !important;
+        height: 4px !important;
+        background: #e2e8f0 !important;
+        border-radius: 2px !important;
+        margin: -12px auto 16px auto !important;
+      }
+      .dropdown-menu-mobile-sheet.show {
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        transform: translateY(0) !important;
+      }
+      .dropdown-menu-mobile-sheet .dropdown-item {
+        padding: 12px 16px !important;
+        font-size: 0.9rem !important;
+        font-weight: 500 !important;
+        border-radius: 10px !important;
+        display: flex !important;
+        align-items: center !important;
+        color: #334155 !important;
+        margin-bottom: 6px !important;
+        background: #f8fafc !important;
+        border: 1px solid #f1f5f9 !important;
+      }
+      .dropdown-menu-mobile-sheet .dropdown-item:active,
+      .dropdown-menu-mobile-sheet .dropdown-item:hover {
+        background: rgba(32, 107, 196, 0.08) !important;
+        color: #206bc4 !important;
+      }
+      .dropdown-menu-mobile-sheet .dropdown-item svg {
+        width: 18px !important;
+        height: 18px !important;
+        margin-right: 10px !important;
+        stroke-width: 2 !important;
+      }
+      .dropdown-menu-mobile-sheet .dropdown-header {
+        font-size: 0.75rem !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.05em !important;
+        color: #94a3b8 !important;
+        padding: 0 16px 8px 16px !important;
+        font-weight: 700 !important;
+      }
+      .dropdown-menu-mobile-sheet .dropdown-divider {
+        display: none !important;
+      }
+    }
+
+    /* Dim Backdrop for Mobile Bottom Sheet */
+    @media (max-width: 991.98px) {
+      body:has(.dropdown-menu-mobile-sheet.show)::after {
+        content: "" !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        background: rgba(15, 23, 42, 0.4) !important;
+        backdrop-filter: blur(3px) !important;
+        -webkit-backdrop-filter: blur(3px) !important;
+        z-index: 1050 !important;
+        animation: fadeInSheetBackdrop 0.2s ease-out !important;
+      }
+    }
+    @keyframes fadeInSheetBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+
+</head>
+
+<body>
+<div class="page">
+
+  {# SIDEBAR #}
+  {% include "partials/sidebar.twig" %}
+
+  <div class="page-wrapper">
+
+  {# TOP NAVBAR #}
+  {% include "partials/navbar.twig" %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="footer footer-transparent d-print-none">
+      <div class="container-xl">
+        <div class="row text-center align-items-center">
+          <div class="col">
+            <ul class="list-inline list-inline-dots mb-0">
+              <li class="list-inline-item">
+                © 2025 <a href="{{ base_url }}" class="link-secondary">SIKeu RT</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+</div>
+
+{# ✅ TABLER SUDAH TERMASUK BOOTSTRAP #}
+<script src="{{ base_url }}/assets/js/tabler.min.js"></script>
+<script src="{{ base_url }}/assets/js/cleave.min.js"></script>
+<script src="{{ base_url }}/assets/js/sweetalert2.min.js"></script>
+<script>
+  function cetakLaporan(url) {
+      if (window.AndroidInterface && typeof window.AndroidInterface.printUrl === 'function') {
+          window.AndroidInterface.printUrl(url);
+      } else {
+          var oldFrame = document.getElementById('print-iframe-helper');
+          if (oldFrame) {
+              oldFrame.parentNode.removeChild(oldFrame);
+          }
+          var iframe = document.createElement('iframe');
+          iframe.id = 'print-iframe-helper';
+          iframe.src = url;
+          iframe.style.position = 'fixed';
+          iframe.style.width = '0px';
+          iframe.style.height = '0px';
+          iframe.style.border = 'none';
+          iframe.style.bottom = '0px';
+          iframe.style.right = '0px';
+          document.body.appendChild(iframe);
+          iframe.onload = function() {
+              iframe.contentWindow.focus();
+              iframe.contentWindow.print();
+          };
+      }
+  }
+</script>
+
+{% block js %}{% endblock %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // 1. Ambil Page Title & Pretitle
+    const pageTitle = document.querySelector('.page-title');
+    const pagePreTitle = document.querySelector('.page-pretitle');
+    const navbarTitleContainer = document.getElementById('navbar-page-title');
+
+    // 2. Jika ada judul di halaman dan ada container di navbar
+    if (pageTitle && navbarTitleContainer) {
+        
+        // Pindahkan Teks ke Navbar
+        // Format: [PreTitle] - [Title] (jika ada pretitle) atau hanya [Title]
+        let finalTitle = pageTitle.innerText;
+        if (pagePreTitle) {
+             finalTitle = `<span class="fw-normal text-muted small me-2">${pagePreTitle.innerText} &mdash;</span> ${finalTitle}`;
+        }
+        
+        navbarTitleContainer.innerHTML = finalTitle;
+
+        // 3. Sembunyikan Judul Asli di Desktop (tetap muncul di mobile)
+        pageTitle.classList.add('d-lg-none');
+        if (pagePreTitle) {
+            pagePreTitle.classList.add('d-lg-none');
+        }
+
+        // 4. Cek apakah row header jadi kosong di desktop?
+        // Cari parent .row
+        const headerRow = pageTitle.closest('.row');
+        if (headerRow) {
+            // Cek apakah ada elemen lain di row yang TIDAK hidden di desktop
+            // Kita anggap elemen lain (tombol aksi, filter) biasanya tidak punya class d-lg-none
+            // Jadi kita cari child yang visible
+            let hasVisibleSiblings = false;
+            
+            // Loop children dari row
+            for (let i = 0; i < headerRow.children.length; i++) {
+                const child = headerRow.children[i];
+                // Skip jika itu adalah container judul yang baru saja kita hide
+                if (child.contains(pageTitle)) continue;
+
+                // Cek visibility sederhana (jika tidak punya class d-none d-md-none d-lg-none, dianggap visible)
+                // Ini rudimentary tapi cukup untuk kasus umum sikeu
+                // Jika child punya class 'col' atau 'col-auto' dan di dalamnya ada konten
+                if (child.offsetParent !== null || (window.getComputedStyle(child).display !== 'none' && !child.classList.contains('d-print-none'))) {
+                     // Note: offsetParent null jika display:none parentnya. 
+                     // Tapi disini kita bicara desktop, script jalan di desktop browser.
+                     // Namun script ini run di mobile juga. Kita perlu hati-hati.
+                     
+                     // Kita cek spesifik apakah child ini punya 'd-print-none' saja tidak cukup.
+                     // Kita asumsikan jika ada col lain selain col judul, maka itu adalah tombol aksi.
+                     // Col judul biasanya structurenya `div.col > page-title`.
+                     hasVisibleSiblings = true;
+                     break;
+                }
+            }
+
+            if (!hasVisibleSiblings) {
+                // Jika tidak ada sibling visible (misal cuma judul doang), 
+                // sembunyikan container page-header di desktop
+                const pageHeader = pageTitle.closest('.page-header');
+                if (pageHeader) {
+                    pageHeader.classList.add('d-lg-none');
+                }
+            }
+        }
+    }
+});
+</script>
+<script>
+    // Global Confirm Delete
+    window.confirmDelete = function(url) {
+        Swal.fire({
+            title: 'Apakah Anda yakin?',
+            text: "Data yang dihapus tidak dapat dikembalikan!",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d63939',
+            cancelButtonColor: '#3085d6',
+            confirmButtonText: 'Ya, hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = url;
+            }
+        })
+    };
+</script>
+
+  {# Bottom Navigation Bar (Mobile Only) #}
+  {% if session.user_id or user.id %}
+  <nav class="bottom-nav d-lg-none d-print-none">
+    {% if user.user_role == 'keamanan' %}
+      <a href="{{ base_url }}/keamanan" class="bottom-nav-item {% if active_menu == 'dashboard_keamanan' %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
+          <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+          <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+        </svg>
+        Beranda
+      </a>
+      <a href="{{ base_url }}/keamanan/jadwal" class="bottom-nav-item {% if active_menu == 'jadwal_ronda' %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <rect x="4" y="5" width="16" height="16" rx="2" /><line x1="16" y1="3" x2="16" y2="7" /><line x1="8" y1="3" x2="8" y2="7" /><line x1="4" y1="11" x2="20" y2="11" />
+        </svg>
+        Ronda
+      </a>
+      <a href="{{ base_url }}/scan" class="bottom-nav-item {% if active_menu == 'scan' %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <path d="M4 7v-1a2 2 0 0 1 2 -2h2" /><path d="M4 17v1a2 2 0 0 0 2 2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v1" /><path d="M16 20h2a2 2 0 0 0 2 -2v-1" /><line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        Scan
+      </a>
+      <a href="{{ base_url }}/laporan/periode?id_kas=2" class="bottom-nav-item {% if active_menu in ['laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda', 'denda_jaga'] %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" /><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z" />
+          <path d="M12 12l.01 0" /><path d="M12 16l.01 0" /><path d="M8 12l.01 0" /><path d="M8 16l.01 0" /><path d="M16 12l.01 0" /><path d="M16 16l.01 0" />
+        </svg>
+        Keuangan
+      </a>
+    {% else %}
+      <a href="{{ base_url }}/dashboard" class="bottom-nav-item {% if active_menu == 'dashboard' %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <path d="M5 12l-2 0l9 -9l9 9l-2 0" />
+          <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+          <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+        </svg>
+        Beranda
+      </a>
+      <a href="{{ base_url }}/transaksi" class="bottom-nav-item {% if active_menu in ['transaksi', 'laporan_periode', 'laporan_bulanan', 'laporan_tahunan', 'laporan_audit', 'laporan_setoran_denda', 'bantu_hitung'] %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" /><path d="M20 12v4h-4a2 2 0 0 1 0 -4h4z" />
+        </svg>
+        Keuangan
+      </a>
+      <a href="{{ base_url }}/scan" class="bottom-nav-item {% if active_menu == 'scan' %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <path d="M4 7v-1a2 2 0 0 1 2 -2h2" /><path d="M4 17v1a2 2 0 0 0 2 2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v1" /><path d="M16 20h2a2 2 0 0 0 2 -2v-1" /><line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        Scan
+      </a>
+      <a href="{{ base_url }}/warga" class="bottom-nav-item {% if active_menu in ['warga', 'pertemuan'] %}active{% endif %}">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+          <circle cx="9" cy="7" r="4" />
+          <path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          <path d="M21 21v-2a4 4 0 0 0 -3 -3.85" />
+        </svg>
+        Warga
+      </a>
+    {% endif %}
+    <a href="javascript:void(0)" class="bottom-nav-item" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-controls="sidebar-menu" aria-expanded="false">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+        <circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" />
+      </svg>
+      Lainnya
+    </a>
+  </nav>
+  {% endif %}
+
+</body>
+</html>

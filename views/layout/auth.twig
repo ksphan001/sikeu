@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <title>{{ title }} - SIKeu RT</title>
+
+    <link rel="icon" href="{{ base_url }}/assets/img/favicon.png" type="image/x-icon"/>
+    <link rel="shortcut icon" href="{{ base_url }}/assets/img/favicon.png" type="image/x-icon"/>
+    <link href="{{ base_url }}/assets/css/tabler.min.css" rel="stylesheet"/>
+    <style>
+      /* Sedikit perbaikan agar benar-benar di tengah vertikal */
+      body { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; }
+    </style>
+  </head>
+{% block body %}
+  <body class="d-flex flex-column border-top-wide border-primary bg-white">
+    <div class="page page-center">
+      <div class="container container-tight py-4">
+        
+        <div class="text-center mb-4">
+          <a href="." class="navbar-brand navbar-brand-autodark">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon text-primary" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" /><path d="M14.8 9a2 2 0 0 0 -1.8 -1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1 -1.8 -1" /><path d="M12 6v2m0 8v2" /></svg>
+            SIKeu RT
+          </a>
+        </div>
+
+        {% block content %}{% endblock %}
+
+      </div>
+    </div>
+    <script src="{{ base_url }}/assets/js/tabler.min.js"></script>
+  </body>
+{% endblock %}
+</html>

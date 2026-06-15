@@ -1,0 +1,17 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # 1. Pastikan folder public tidak muncul di URL jika diakses dari root (opsional/security)
+    # RewriteRule ^public/(.*)$ $1 [L,R=301]
+
+    # 2. Jika file atau folder yang diminta ada (misal: assets/css/style.css),
+    # biarkan browser mengaksesnya langsung.
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+
+    # 3. Selain itu, alihkan semua permintaan ke index.php
+    RewriteRule . index.php [L]
+</IfModule>
+
+# Opsional: Mencegah listing direktori (keamanan)
+Options -Indexes

@@ -1,0 +1,179 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <h2 class="page-title">{{ title }}</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row row-cards justify-content-center">
+      <div class="col-lg-8">
+        <form action="{{ action_url }}" method="POST" class="card">
+          {{ csrf_field | raw }}
+          
+          <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label required">Nama Warga</label>
+                    <input type="text" class="form-control" name="nama_warga" value="{{ warga.nama_warga }}" placeholder="Nama sesuai KTP" required>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label fw-bold">Username Portal</label>
+                    <input type="text" class="form-control" name="username" value="{{ warga.username }}" placeholder="Contoh: fajarnugroho (tanpa spasi)">
+                    <small class="form-hint text-muted">Huruf kecil & angka saja.</small>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">NIK</label>
+                    <input type="text" class="form-control" name="nik" value="{{ warga.nik }}" placeholder="Nomor Induk Kependudukan">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tempat Lahir</label>
+                    <input type="text" class="form-control" name="tempat_lahir" value="{{ warga.tempat_lahir }}" placeholder="Kota Kelahiran">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tanggal Lahir</label>
+                    <input type="date" class="form-control" name="tanggal_lahir" value="{{ warga.tanggal_lahir }}">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Jenis Kelamin</label>
+                    <select class="form-select" name="jenis_kelamin">
+                        <option value="">- Pilih -</option>
+                        <option value="L" {{ warga.jenis_kelamin == 'L' or warga.jenis_kelamin == 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                        <option value="P" {{ warga.jenis_kelamin == 'P' or warga.jenis_kelamin == 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Agama</label>
+                    <select class="form-select" name="agama">
+                        <option value="">- Pilih -</option>
+                        {% set agamas = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'] %}
+                        {% for ag in agamas %}
+                            <option value="{{ ag }}" {{ warga.agama == ag ? 'selected' : '' }}>{{ ag }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Status Perkawinan</label>
+                    <select class="form-select" name="status_perkawinan">
+                        <option value="">- Pilih -</option>
+                        <option value="Belum Kawin" {{ warga.status_perkawinan == 'Belum Kawin' or warga.status_perkawinan == 'Belum Menikah' ? 'selected' : '' }}>Belum Kawin</option>
+                        <option value="Kawin" {{ warga.status_perkawinan == 'Kawin' or warga.status_perkawinan == 'Menikah' ? 'selected' : '' }}>Kawin</option>
+                        <option value="Cerai Hidup" {{ warga.status_perkawinan == 'Cerai Hidup' ? 'selected' : '' }}>Cerai Hidup</option>
+                        <option value="Cerai Mati" {{ warga.status_perkawinan == 'Cerai Mati' ? 'selected' : '' }}>Cerai Mati</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Pekerjaan</label>
+                    <input type="text" class="form-control" name="pekerjaan" value="{{ warga.pekerjaan }}" placeholder="Pekerjaan saat ini">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Pendidikan Terakhir</label>
+                    <input type="text" class="form-control" name="pendidikan" value="{{ warga.pendidikan }}" placeholder="SD/SMP/SMA/S1...">
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label required">Alamat / Blok</label>
+                    <input type="text" class="form-control" name="alamat" value="{{ warga.alamat }}" placeholder="Contoh: Blok A" required>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label required">Nomor Rumah</label>
+                    <input type="text" class="form-control" name="no_rumah" value="{{ warga.no_rumah }}" placeholder="No. 12" required>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Nomor HP / WA</label>
+                    <input type="text" class="form-control" name="no_hp" value="{{ warga.no_hp }}" placeholder="0812...">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Jumlah Anggota Keluarga</label>
+                    <input type="number" class="form-control" name="jumlah_keluarga" value="{{ warga.jumlah_keluarga|default(1) }}" min="1">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label required">Nominal Iuran</label>
+                    <div class="input-group">
+                        <span class="input-group-text">Rp</span>
+                        <input type="number" class="form-control" name="nominal_iuran" value="{{ warga.nominal_iuran|default(15000) }}" required>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Kewajiban Iuran</label>
+                    <select class="form-select" name="wajib_iuran">
+                        <option value="ya" {{ warga.wajib_iuran == 'ya' ? 'selected' : '' }}>Wajib Bayar</option>
+                        <option value="tidak" {{ warga.wajib_iuran == 'tidak' ? 'selected' : '' }}>Bebas Iuran</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tanggal Masuk / Bergabung</label>
+                    <input type="date" class="form-control" name="tanggal_masuk" value="{{ warga.tanggal_masuk }}">
+                    <small class="form-hint">Tanggal mulai perhitungan iuran. Kosongkan jika warga lama.</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Kewajiban Jaga Ronda</label>
+                    <select class="form-select" name="wajib_jaga">
+                        <option value="ya" {{ warga.wajib_jaga == 'ya' or warga.wajib_jaga is empty ? 'selected' : '' }}>Wajib Jaga</option>
+                        <option value="tidak" {{ warga.wajib_jaga == 'tidak' ? 'selected' : '' }}>Bebas Jaga</option>
+                    </select>
+                    <small class="form-hint">Apakah warga ini berkewajiban untuk ronda malam.</small>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="is_peserta_rapat" value="1" {{ warga.is_peserta_rapat == '1' ? 'checked' : '' }}>
+                    <span class="form-check-label">Peserta Rapat Rutin</span>
+                    <span class="form-hint">Warga ini akan masuk dalam daftar cetak absensi rapat.</span>
+                </label>
+            </div>
+
+            {% if mode == 'edit' %}
+            <div class="mb-3">
+              <label class="form-label">Status Kependudukan</label>
+              <select class="form-select" name="status">
+                <option value="aktif" {{ warga.status == 'aktif' ? 'selected' : '' }}>Aktif</option>
+                <option value="pindah" {{ warga.status == 'pindah' ? 'selected' : '' }}>Pindah / Non-Aktif</option>
+              </select>
+            </div>
+            {% endif %}
+
+            <div class="mb-3">
+              <label class="form-label fw-bold text-sky">Kata Sandi Portal Warga</label>
+              <input type="password" class="form-control" name="password" placeholder="{% if mode == 'edit' %}Kosongkan jika tidak ingin mengubah password{% else %}Masukkan password (opsional, default: NIK / HP / nama){% endif %}">
+              <span class="form-hint">Gunakan input ini untuk mengatur atau mereset password warga agar mereka bisa login ke portal.</span>
+            </div>
+
+          </div>
+          <div class="card-footer text-end">
+            <a href="{{ base_url }}/warga" class="btn btn-link link-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary ms-auto">Simpan Data</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

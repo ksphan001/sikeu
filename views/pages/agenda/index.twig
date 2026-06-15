@@ -1,0 +1,82 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Pengaturan</div>
+        <h2 class="page-title">Agenda Rapat & Iuran</h2>
+      </div>
+      <div class="col-auto ms-auto d-print-none">
+         <form action="{{ base_url }}/agenda" method="GET" class="d-inline-block">
+            <select name="tahun" class="form-select d-inline-block w-auto" onchange="this.form.submit()">
+                {% for y in 2020..2030 %}
+                    <option value="{{ y }}" {{ y == tahun ? 'selected' : '' }}>{{ y }}</option>
+                {% endfor %}
+            </select>
+         </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <div class="row row-cards justify-content-center">
+        <div class="col-md-8">
+            <div class="card pb-5 mb-4">
+                <div class="card-header">
+                    <h3 class="card-title">Jadwal Rapat Rutin Tahun {{ tahun }}</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <strong>Info Penting:</strong> Tanggal ini akan digunakan sebagai patokan laporan matriks iuran.
+                        <br>Pembayaran yang dilakukan <strong>setelah</strong> tanggal rapat bulan lalu dan <strong>sebelum/pada</strong> tanggal rapat bulan ini akan masuk ke kolom bulan ini.
+                    </div>
+
+                    <form action="{{ base_url }}/agenda/store" method="POST">
+                        <input type="hidden" name="tahun" value="{{ tahun }}">
+                        <div class="table-responsive">
+                            <table class="table table-vcenter table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Bulan</th>
+                                        <th>Tanggal Rapat (Deadline Iuran)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for idx, data in list_bulan %}
+                                    <tr>
+                                        <td><strong>{{ data.nama }}</strong></td>
+                                        <td>
+                                            <input type="date" name="tanggal[{{ idx }}]" value="{{ data.tanggal }}" class="form-control">
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-3 text-end">
+                            <button type="submit" class="btn btn-primary">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10" /></svg>
+                                Simpan Jadwal
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <div class="col">
+        <div class="page-pretitle">Keuangan</div>
+        <h2 class="page-title">Ajukan Kasbon Baru</h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <form action="{{ base_url }}/kasbon/store" method="POST" class="card">
+        {{ csrf_field | raw }}
+        <div class="card-body"> 
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label required">Tanggal Pengajuan</label>
+                        <input type="date" name="tanggal_pengajuan" class="form-control" value="{{ 'now'|date('Y-m-d') }}" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label required">Nama Penerima</label>
+                        <input type="text" name="nama_penerima" class="form-control" placeholder="Nama orang yang membawa uang" required>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label required">Nominal Kasbon</label>
+                        <div class="input-group">
+                            <span class="input-group-text">Rp</span>
+                            <input type="text" id="nominal" name="nominal" class="form-control font-weight-bold display-nominal" placeholder="0" required>
+                        </div>
+                        <small class="form-hint">Jumlah uang tunai yang diambil dari kas.</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label required">Rencana Kategori Pengeluaran</label>
+                        <select name="id_kategori" class="form-select" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            {% for kat in kategori_list %}
+                                <option value="{{ kat.id }}">{{ kat.nama_kategori }} ({{ kat.jenis_kategori|upper }})</option>
+                            {% endfor %}
+                        </select>
+                        <small class="form-hint">Pilih kategori transaksinya nanti (misal: Konsumsi, Perbaikan).</small>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="mb-3">
+                        <label class="form-label required">Keperluan / Keterangan</label>
+                        <textarea name="keperluan" class="form-control" rows="3" placeholder="Contoh: Belanja bahan bangunan untuk perbaikan pos satpam" required></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-end">
+            <a href="{{ base_url }}/kasbon" class="btn btn-link link-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary ms-auto">Simpan & Ambil Uang</button>
+        </div>
+    </form>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    new Cleave('#nominal', {
+        numeral: true,
+        numeralThousandsGroupStyle: 'thousand',
+        delimiter: '.',
+        numeralDecimalMark: ',',
+        prefix: ''
+    });
+});
+</script>
+{% endblock %}

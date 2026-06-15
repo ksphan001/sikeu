@@ -1,0 +1,1218 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<style>
+    /* 1. MODAL & KAMERA */
+    .modal.show-manual {
+        display: block !important;
+        background-color: rgba(0,0,0,0.6);
+        opacity: 1 !important;
+        overflow-y: auto;
+    }
+    #reader {
+        border-radius: 16px;
+        overflow: hidden;
+        background: #000;
+        border: none;
+    }
+
+    /* Futuristic Scanner overlay styling */
+    .scanner-wrapper {
+        position: relative;
+        width: 100%;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 8px 30px rgba(15, 23, 42, 0.15);
+        background: #000;
+        border: 2px solid rgba(255, 255, 255, 0.08);
+    }
+    
+    .scanner-overlay {
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        pointer-events: none;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+    
+    .scanner-frame {
+        width: 200px;
+        height: 200px;
+        position: relative;
+        border: 2px dashed rgba(255, 255, 255, 0.4);
+        border-radius: 16px;
+        box-shadow: 0 0 0 4000px rgba(15, 23, 42, 0.55);
+        animation: scannerPulsate 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes scannerPulsate {
+        0% { transform: scale(0.98); border-color: rgba(255, 255, 255, 0.3); }
+        100% { transform: scale(1.02); border-color: rgba(32, 107, 196, 0.8); }
+    }
+    
+    .scanner-laser {
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: linear-gradient(to right, transparent, #206bc4, #62b0ff, #206bc4, transparent);
+        box-shadow: 0 0 12px #206bc4;
+        animation: scanLaser 2.2s linear infinite;
+    }
+    
+    @keyframes scanLaser {
+        0% { top: 0%; }
+        50% { top: 100%; }
+        100% { top: 0%; }
+    }
+
+    /* 2. GRID BULAN YANG RAPI (FIXED SIZE) */
+    .grid-bulan {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr); /* Default 4 Kolom */
+        gap: 8px;
+    }
+    @media (max-width: 576px) {
+        .grid-bulan {
+            grid-template-columns: repeat(3, 1fr); /* 3 Kolom di HP */
+        }
+    }
+
+    /* 3. STYLE KOTAK BULAN */
+    .bulan-item {
+        position: relative;
+    }
+    
+    /* ... (rest of CSS) ... */
+
+    /* 5. SEARCH RESULTS */
+    #search-results {
+        position: absolute;
+        top: 100%; left: 0; right: 0;
+        z-index: 1000;
+        max-height: 250px;
+        overflow-y: auto;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+        border: 1px solid #ddd;
+        border-top: none;
+    }
+    /* 6. CLICKABLE HEADERS */
+    .clickable-header {
+        cursor: pointer;
+        transition: background-color 0.2s, border-color 0.2s;
+    }
+    .clickable-header:hover {
+        background-color: #f0f0f0; /* Slightly darker on hover */
+    }
+    .header-active {
+        background-color: #e3f2fd !important; /* Light Blue */
+        border-color: #90caff !important;
+        color: #1862ab !important;
+    }
+    
+    /* 7. TOGGLE ICONS */
+    .icon-toggle-on { display: none; }
+    .icon-toggle-off { display: inline-block; }
+    
+    .header-active .icon-toggle-on { display: inline-block; }
+    .header-active .icon-toggle-on { display: inline-block; }
+    .header-active .icon-toggle-off { display: none; }
+
+    /* 8. RESPONSIVE CAMERA BUTTON */
+    .btn-scan-toggle {
+        width: 100%;
+        padding-top: 1rem;
+        padding-bottom: 1rem;
+        font-size: 1.25rem; /* ~fs-3 */
+        font-weight: bold;
+    }
+    @media (min-width: 768px) { /* Desktop */
+        .btn-scan-toggle {
+            width: auto !important;
+            min-width: 200px;
+            padding: 0.5rem 1rem;
+            font-size: 1rem;
+        }
+    }
+    /* 9. FULL HEIGHT MODAL ON MOBILE */
+    @media (max-width: 991.98px) {
+        #modal-payment .modal-dialog {
+            margin: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #modal-payment .modal-content {
+            height: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+        }
+        #modal-payment .modal-body {
+            overflow-y: auto !important;
+        }
+    }
+</style>
+
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center text-center">
+      <div class="col">
+        <h2 class="page-title justify-content-center">Scan QR & Pembayaran</h2>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    <div class="row justify-content-center">
+        <!-- COLUMN 1: SEARCH + CAMERA -->
+        <div class="col-12 col-lg-6 mb-3 order-1">
+            <!-- SEARCH MANUAL -->
+            <div class="card mb-3 border-0 shadow-sm" style="border-radius: 16px;">
+                <div class="card-body p-2">
+                    <div class="input-group input-group-flat">
+                        <span class="input-group-text bg-white border-end-0" style="padding-left: 15px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="10" cy="10" r="7" /><line x1="21" y1="21" x2="15" y2="15" /></svg>
+                        </span>
+                        <input type="text" id="manual-search" class="form-control border-start-0 ps-0 fw-medium" placeholder="Ketik nama warga untuk pembayaran..." autocomplete="off" style="font-size: 0.95rem; height: 45px; border-radius: 0 12px 12px 0;">
+                    </div>
+                    <div id="search-results" class="list-group d-none bg-white border-0 mt-1 shadow-lg" style="border-radius: 12px; overflow: hidden; z-index: 100;"></div>
+                </div>
+            </div>
+
+            <!-- CAMERA -->
+            <div class="card shadow-sm border-0 overflow-hidden" style="border-radius: 16px;">
+                <div class="card-body p-3 text-center position-relative">
+                    <div class="scanner-wrapper mb-2">
+                        <div id="reader" style="width: 100%; min-height: 280px; border: none;"></div>
+                        <!-- Scanner Overlay -->
+                        <div class="scanner-overlay" id="scanner-visual-overlay">
+                            <div class="scanner-frame">
+                                <div class="scanner-laser"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="camera-status" class="mt-2 text-primary fw-bold animate-pulse">Menghubungkan Kamera...</div>
+                    <div class="mt-3 d-flex justify-content-center">
+                         <button type="button" class="btn btn-pill btn-outline-danger shadow-sm btn-scan-toggle" id="btn-toggle-camera" onclick="toggleCamera()" style="transition: all 0.3s ease;">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-video-off" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z" /><path d="M3 6l2 2v8a2 2 0 0 0 2 2h8l2 2" /><line x1="3" y1="3" x2="21" y2="21" /></svg>
+                            Matikan Kamera
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 2: RECENT TRANSACTIONS -->
+        <div class="col-12 col-lg-6 mb-3 pb-5 mb-4 order-2">
+            <div class="card shadow-sm" style="max-height: 600px;">
+                <div class="card-header bg-light py-2">
+                    <h3 class="card-title text-muted" style="font-size: 1rem;">Riwayat Transaksi (Hari Ini)</h3>
+                </div>
+                
+                <!-- Desktop Table View -->
+                <div class="table-responsive d-none d-md-block" style="max-height: 550px; overflow-y: auto;">
+                    <table class="table table-sm table-vcenter card-table table-striped">
+                        <thead style="position: sticky; top: 0; background: white; z-index: 10;">
+                            <tr>
+                                <th>Warga / Ket</th>
+                                <th class="text-end">Jml</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-history-body">
+                            {% for t in recent_trx %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-truncate" style="max-width: 180px;">{{ t.pihak_kedua }}</div>
+                                    <div class="text-muted" style="font-size: 0.7rem;">{{ t.keterangan|slice(0, 30) }}</div>
+                                </td>
+                                <td class="text-end text-success fw-bold">Rp {{ t.jumlah|number_format(0,',','.') }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="2" class="text-center text-muted py-3">Belum ada data hari ini.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Mobile List View -->
+                <div class="list-group list-group-flush d-md-none" id="list-history-mobile" style="max-height: 550px; overflow-y: auto;">
+                    {% for t in recent_trx %}
+                    <div class="list-group-item">
+                        <div class="row align-items-center">
+                            <div class="col">
+                                <div class="font-weight-bold">{{ t.pihak_kedua }}</div>
+                                <div class="text-muted small">{{ t.keterangan|slice(0, 30) }}</div>
+                            </div>
+                            <div class="col-auto">
+                                <div class="text-success fw-bold">Rp {{ t.jumlah|number_format(0,',','.') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="list-group-item text-center text-muted py-3">Belum ada data hari ini.</div>
+                    {% endfor %}
+                </div>
+
+            </div>
+        </div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal modal-blur fade" id="modal-payment" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" role="document">
+    <div class="modal-content shadow-lg">
+      
+      <div class="modal-header bg-primary text-white py-2">
+        <h5 class="modal-title">Form Pembayaran</h5>
+        <button type="button" class="btn-close btn-close-white" onclick="tutupModalManual()" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <div class="modal-body pb-2 pt-2">
+          <div class="d-flex align-items-center mb-3 p-2 bg-azure-lt rounded border border-azure">
+              <div class="me-3">
+                  <span class="avatar bg-blue text-white rounded"></span>
+              </div>
+              <div style="flex: 1;">
+                  <div class="fw-bold text-dark" id="scan_nama_warga" style="font-size: 1.1em;">Loading...</div>
+                  <div class="small text-muted" id="scan_alamat_warga"></div>
+              </div>
+          </div>
+
+          <form id="form-scan-bayar">
+            {{ csrf_field | raw }}
+            <input type="hidden" name="id_warga" class="field_id_warga">
+            <input type="hidden" name="nominal_rutin" id="input_per_bulan" value="0">
+            
+            {% if user.user_role != 'keamanan' %}
+            <div class="card mb-3 border shadow-none">
+                <div class="card-header bg-light py-2 px-3 d-flex justify-content-between align-items-center clickable-header" id="header_rutin" onclick="toggleCheck('check_rutin')">
+                    <div class="d-flex align-items-center" style="pointer-events: none;">
+                        <!-- Hidden Logic Checkbox -->
+                        <input type="checkbox" id="check_rutin" name="bayar_rutin" value="1" class="d-none">
+                        
+                        <!-- Toggle Icon -->
+                        <div class="me-2">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-toggle-off text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="9 6 15 12 9 18" /></svg>
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-toggle-on text-primary" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="6 9 12 15 18 9" /></svg>
+                        </div>
+                        <span class="fw-bold">Iuran Bulanan</span>
+                    </div>
+                    <div style="width: 80px;" onclick="event.stopPropagation()">
+                        <input type="number" name="tahun" id="input_tahun" class="form-control form-control-sm text-center fw-bold" value="{{ 'now'|date('Y') }}">
+                    </div>
+                </div>
+                
+                <div class="card-body p-2" id="box_rutin" style="display:none;">
+                    <div class="text-center mb-2 small text-muted">
+                        Tarif: <strong id="display_per_bulan" class="text-dark">0</strong> / bulan
+                    </div>
+                    
+                    <div class="grid-bulan">
+                        {% set bulan_list = {1:'JAN', 2:'FEB', 3:'MAR', 4:'APR', 5:'MEI', 6:'JUN', 7:'JUL', 8:'AGU', 9:'SEP', 10:'OKT', 11:'NOV', 12:'DES'} %}
+                        {% for i, nama in bulan_list %}
+                        <div class="bulan-item">
+                            <input type="checkbox" class="btn-check check-bulan" name="bulan[]" id="btn_bulan_{{ i }}" value="{{ i }}" autocomplete="off">
+                            <label class="btn btn-outline-primary w-100" for="btn_bulan_{{ i }}" id="label_bulan_{{ i }}">{{ nama }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3 border shadow-none" id="card-iuran-khusus">
+                <div class="card-header bg-light py-2 px-3 clickable-header" id="header_khusus" onclick="toggleCheck('check_khusus')">
+                    <div class="d-flex align-items-center" style="pointer-events: none;">
+                        <input type="checkbox" id="check_khusus" name="bayar_khusus" value="1" class="d-none">
+                        
+                        <div class="me-2">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-toggle-off text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="9 6 15 12 9 18" /></svg>
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-toggle-on text-primary" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="6 9 12 15 18 9" /></svg>
+                        </div>
+                        <span class="fw-bold">Iuran Khusus</span>
+                    </div>
+                </div>
+                <div class="card-body p-2" id="box_khusus" style="display:none;">
+                    <select id="select_program" class="form-select mb-2">
+                        <option value="">-- Pilih Program --</option>
+                    </select>
+                    <div class="input-group">
+                        <span class="input-group-text bg-muted-lt">Rp</span>
+                        <input type="number" id="input_nominal_khusus" class="form-control font-monospace fw-bold text-end" placeholder="0">
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if user.user_role == 'keamanan' or global_p.bendahara_kelola_denda == '1' %}
+            <div class="card mb-3 border shadow-none" id="card-denda-ronda" style="display:none;">
+                <div class="card-header bg-light py-2 px-3 clickable-header" id="header_denda" onclick="toggleCheck('check_denda')">
+                    <div class="d-flex align-items-center" style="pointer-events: none;">
+                        <input type="checkbox" id="check_denda" name="bayar_denda" value="1" class="d-none">
+                        <div class="me-2">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-toggle-off text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="9 6 15 12 9 18" /></svg>
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-toggle-on text-primary" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><polyline points="6 9 12 15 18 9" /></svg>
+                        </div>
+                        <span class="fw-bold">Denda Ronda</span>
+                    </div>
+                </div>
+                <div class="card-body p-2" id="box_denda" style="display:none;">
+                    <div id="denda-checkboxes-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="hr-text my-2">Total Pembayaran</div>
+            
+            <div class="card card-body bg-primary-lt mb-3 p-2 text-center border-primary">
+                <span class="text-primary small text-uppercase font-weight-bold">Total Tagihan</span>
+                <span class="h1 mb-0 text-primary display-6 fw-bold" id="txt_total_tagihan">Rp 0</span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label required">Uang Cash Diterima</label>
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text">Rp</span>
+                    <input type="number" id="input_uang_terima" class="form-control font-monospace fw-bold text-end" placeholder="0">
+                </div>
+                <div class="d-flex flex-wrap justify-content-center mt-2" id="quick-cash-buttons"></div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center p-2 rounded border mb-2 bg-white">
+                <span class="fw-bold text-muted">KEMBALIAN</span>
+                <span class="h2 mb-0 text-success" id="txt_kembalian">Rp 0</span>
+            </div>
+
+        </div> <div class="modal-footer pt-2 pb-2 border-top-0 bg-light">
+            <div class="row w-100 m-0">
+                <div class="col-6 ps-0">
+                    <button type="button" class="btn btn-outline-secondary w-100" onclick="tutupModalManual()">Batal</button>
+                </div>
+                <div class="col-6 pe-0">
+                    <button type="button" id="btn-submit-bayar" class="btn btn-primary w-100" disabled>
+                        BAYAR
+                    </button>
+                </div>
+            </div>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block js %}
+<script src="{{ base_url }}/assets/js/html5-qrcode.min.js"></script>
+<script>
+    let html5QrCode = null;
+    let isScanning = true;
+    let modalInstance = null;
+    let currentNominalRutin = 0;
+    let grandTotal = 0;
+
+    let searchTimeout = null;
+    let currentWargaId = null; // Store current warga ID
+
+    document.addEventListener("DOMContentLoaded", function () {
+        // Init Scanner
+        if (typeof Html5Qrcode !== 'undefined') {
+            setTimeout(startCamera, 500);
+        } else {
+            document.getElementById('reader').innerHTML = "<div class='alert alert-danger'>Library QR Error</div>";
+        }
+        
+        // Init Modal Bootstrap
+        const modalEl = document.getElementById('modal-payment');
+        if (typeof bootstrap !== 'undefined') {
+            modalInstance = new bootstrap.Modal(modalEl, {backdrop: 'static', keyboard: false});
+        }
+
+
+        // Init Manual Search
+        setupSearch();
+
+        // Check if there is warga_id in the URL to automatically trigger payment modal
+        const urlParams = new URLSearchParams(window.location.search);
+        const autoWargaId = urlParams.get('warga_id');
+        if (autoWargaId) {
+            processWargaId(autoWargaId);
+        }
+    });
+
+    // --- SETUP SEARCH ---
+    function setupSearch() {
+        const searchInput = document.getElementById('manual-search');
+        const resultsBox = document.getElementById('search-results');
+
+        searchInput.addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            const query = this.value.trim();
+            if(query.length < 3) {
+                resultsBox.classList.add('d-none');
+                return;
+            }
+            searchTimeout = setTimeout(() => {
+                fetch(`{{ base_url }}/scan/cari?q=${encodeURIComponent(query)}`)
+                .then(res => res.json())
+                .then(data => {
+                    resultsBox.innerHTML = '';
+                    resultsBox.classList.remove('d-none');
+                    if(data.length > 0) {
+                        data.forEach(item => {
+                            const div = document.createElement('a');
+                            div.className = 'list-group-item list-group-item-action py-2';
+                            div.style.cursor = 'pointer';
+                            div.innerHTML = `
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="fw-bold text-dark">${item.nama_warga}</div>
+                                        <div class="small text-muted">${item.alamat} ${item.no_rumah ? 'No. '+item.no_rumah : ''}</div>
+                                    </div>
+                                    <span class="badge bg-blue-lt">Pilih</span>
+                                </div>`;
+                            div.onclick = () => {
+                                searchInput.value = '';
+                                resultsBox.classList.add('d-none');
+                                processWargaId(item.id);
+                            };
+                            resultsBox.appendChild(div);
+                        });
+                    } else {
+                        resultsBox.innerHTML = '<div class="p-2 text-center text-muted small">Warga tidak ditemukan</div>';
+                    }
+                });
+            }, 400);
+        });
+
+        // Klik luar tutup search
+        document.addEventListener('click', (e) => {
+            if(!searchInput.contains(e.target)) resultsBox.classList.add('d-none');
+        });
+    }
+
+    // --- KAMERA & SCANNING ---
+    // Flag kamera aktif
+    let isCameraRunning = false;
+
+    function startCamera() {
+        // Jangan start jika sudah running
+        if(isCameraRunning) return;
+
+        // Pastikan container bersih 
+        document.getElementById('reader').innerHTML = ""; 
+
+        // Init Instance baru
+        // Note: Html5Qrcode(elementId) throws if element not found.
+        try {
+            if(html5QrCode) {
+                 // Jika ada instance lama sisa, coba clear dulu
+                 try { html5QrCode.clear(); } catch(e){}
+            }
+            html5QrCode = new Html5Qrcode("reader");
+        } catch(e) {
+            console.error("Init Error", e);
+            document.getElementById('reader').innerHTML = "<div class='alert alert-danger'>Error Init Kamera</div>";
+            return;
+        }
+
+        const config = { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1.0 };
+        
+        html5QrCode.start({ facingMode: "environment" }, config, onScanSuccess)
+        .then(() => {
+            // Sembunyikan text status jika sudah sukses start (video feed terlihat)
+            document.getElementById('camera-status').style.display = 'none'; 
+            isCameraRunning = true;
+            updateToggleButton(true);
+            const overlay = document.getElementById('scanner-visual-overlay');
+            if(overlay) overlay.style.display = 'flex';
+        })
+        .catch(err => {
+            console.error("Start Error", err);
+            document.getElementById('reader').innerHTML = "<div class='alert alert-warning p-2 text-small'>Kamera tidak dapat diakses. Gunakan Search Manual.</div>";
+            isCameraRunning = false;
+            updateToggleButton(false);
+        });
+    }
+
+    function toggleCamera() {
+        const btn = document.getElementById('btn-toggle-camera');
+        btn.disabled = true; // Prevent spam click
+
+        if(isCameraRunning) {
+            // STOP CAMERA
+            if(html5QrCode) {
+                html5QrCode.stop().then(() => {
+                   html5QrCode.clear(); // Hapus video feed dr DOM
+                   isCameraRunning = false;
+                   
+                   // RESTORE UI Elements (Placeholder)
+                   document.getElementById('camera-status').style.display = 'none'; 
+                   document.getElementById('reader').style.display = 'block'; // Container tetap ada
+                   const overlay = document.getElementById('scanner-visual-overlay');
+                   if(overlay) overlay.style.display = 'none';
+                   
+                   // Tampilkan placeholder visual modern
+                   document.getElementById('reader').innerHTML = `
+                        <div class="d-flex flex-column align-items-center justify-content-center bg-light text-muted border rounded" style="height:250px;">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-video-off mb-2 text-secondary" width="48" height="48" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z" /><path d="M3 6l2 2v8a2 2 0 0 0 2 2h8l2 2" /><line x1="3" y1="3" x2="21" y2="21" /></svg>
+                            <span class="text-secondary fw-bold">Kamera Dimatikan</span>
+                        </div>`;
+                   
+                   updateToggleButton(false);
+                   btn.disabled = false;
+                }).catch(err => {
+                    console.error("Stop error", err);
+                    btn.disabled = false;
+                });
+            }
+        } else {
+            // START CAMERA
+            // SHOW UI Elements
+            document.getElementById('reader').style.display = 'block';
+            document.getElementById('camera-status').style.display = 'block';
+            document.getElementById('camera-status').innerText = "Menghubungkan Kamera...";
+            
+            // Placeholder user feedback (loading)
+            document.getElementById('reader').innerHTML = '<div class="d-flex align-items-center justify-content-center bg-white border rounded" style="height:250px;">Menyalakan Kamera...</div>';
+
+            startCamera();
+            btn.disabled = false;
+        }
+    }
+
+    function updateToggleButton(isActive) {
+        const btn = document.getElementById('btn-toggle-camera');
+        if(!btn) return;
+        
+        if(isActive) {
+            btn.innerHTML = `
+                <span class="d-flex align-items-center justify-content-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-video-off me-2" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 10l4.553 -2.276a1 1 0 0 1 1.447 .894v6.764a1 1 0 0 1 -1.447 .894l-4.553 -2.276v-4z" /><path d="M3 6l2 2v8a2 2 0 0 0 2 2h8l2 2" /><line x1="3" y1="3" x2="21" y2="21" /></svg>
+                    Matikan Kamera
+                </span>
+            `;
+            // Sleek Red Outline for Stop (active state) - Responsive
+            btn.className = 'btn btn-pill btn-outline-danger shadow-none btn-scan-toggle';
+            btn.style.borderWidth = '2px';
+            btn.style.backgroundImage = 'none';
+        } else {
+            btn.innerHTML = `
+                <span class="d-flex align-items-center justify-content-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-scan me-2" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 7v-1a2 2 0 0 1 2 -2h2" /><path d="M4 17v1a2 2 0 0 0 2 2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v1" /><path d="M16 20h2a2 2 0 0 0 2 -2v-1" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                    Aktifkan Kamera
+                </span>
+            `;
+            // Premium Primary Gradient for Start (inactive state) - Responsive
+            btn.className = 'btn btn-pill btn-primary shadow-md btn-scan-toggle';
+            btn.style.backgroundImage = 'linear-gradient(to right, #206bc4, #1862ab)';
+            btn.style.border = 'none';
+        }
+    }
+
+    const onScanSuccess = (decodedText) => {
+        if (!isScanning) return;
+        const beep = new Audio('{{ base_url }}/assets/audio/beep.mp3');
+        beep.play().catch(e=>{});
+        processWargaId(decodedText);
+    };
+
+    // --- PROSES DATA WARGA ---
+    function processWargaId(idWarga, preserveYear = false) {
+        isScanning = false;
+        
+        // Safety check for Scanner Pause
+        if(html5QrCode) {
+            try {
+                if(html5QrCode.getState() === 2) { // SCANNING
+                    html5QrCode.pause();
+                }
+            } catch(e) { console.log("Scanner error:", e); }
+        }
+        const overlay = document.getElementById('scanner-visual-overlay');
+        if(overlay) overlay.style.display = 'none';
+        
+        currentWargaId = idWarga; // Save ID
+        resetFormUI(preserveYear);
+
+        const formData = new FormData();
+        formData.append('id', idWarga);
+        
+        // Append Selected Year
+        const inputTahun = document.getElementById('input_tahun');
+        if(inputTahun) formData.append('tahun', inputTahun.value);
+
+        const csrfToken = document.querySelector('input[name="csrf_token"]');
+        if(csrfToken) formData.append('csrf_token', csrfToken.value);
+
+        fetch('{{ base_url }}/scan/check-warga', { method: 'POST', body: formData })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                populateModal(data);
+                bukaModalManual();
+            } else {
+                Swal.fire({ icon: 'error', title: 'Gagal', text: "Warga tidak ditemukan.", timer: 1500, showConfirmButton: false }).then(() => resumeScanning());
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Koneksi Error.' }).then(() => resumeScanning());
+        });
+    }
+
+    function populateModal(data) {
+        const warga = data.data;
+        const paidMonths = data.lunas || []; 
+        const programs = data.programs || [];
+        const denda = data.denda || [];
+
+        document.getElementById('scan_nama_warga').innerText = warga.nama_warga;
+        let alamat = warga.alamat + (warga.no_rumah ? ' No. ' + warga.no_rumah : '');
+        document.getElementById('scan_alamat_warga').innerText = alamat;
+        document.querySelectorAll('.field_id_warga').forEach(el => el.value = warga.id);
+
+        currentNominalRutin = parseInt(warga.nominal_iuran);
+        const displayPerBulan = document.getElementById('display_per_bulan');
+        if (displayPerBulan) displayPerBulan.innerText = "Rp " + currentNominalRutin.toLocaleString('id-ID');
+        const inputPerBulan = document.getElementById('input_per_bulan');
+        if (inputPerBulan) inputPerBulan.value = currentNominalRutin;
+
+        // Reset & Set Bulan Lunas
+        paidMonths.forEach(m => {
+            const input = document.getElementById('btn_bulan_' + m);
+            const label = document.getElementById('label_bulan_' + m);
+            if(input && label) {
+                input.disabled = true;
+                input.checked = false;
+                label.classList.remove('btn-outline-primary');
+                label.classList.add('btn-secondary'); // Greyed out
+                label.classList.add('disabled');
+            }
+        });
+
+        // Program Khusus Logic
+        const cardKhusus = document.getElementById('card-iuran-khusus');
+        const selectProg = document.getElementById('select_program');
+        
+        if (selectProg) {
+            selectProg.innerHTML = '<option value="">-- Pilih Program --</option>';
+            if (programs.length > 0) {
+                // Ada program yang belum dibayar -> Tampilkan Card
+                if (cardKhusus) cardKhusus.style.display = 'block';
+                
+                programs.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.id;
+                    opt.text = p.nama;
+                    opt.dataset.nominal = p.nominal;
+                    selectProg.appendChild(opt);
+                });
+            } else {
+                // Tidak ada program / semua lunas -> Sembunyikan Card
+                if (cardKhusus) cardKhusus.style.display = 'none';
+            }
+        }
+
+        // Denda Ronda Logic
+        const cardDenda = document.getElementById('card-denda-ronda');
+        const dendaContainer = document.getElementById('denda-checkboxes-container');
+        
+        if (dendaContainer) {
+            dendaContainer.innerHTML = '';
+            if (denda.length > 0) {
+                if (cardDenda) cardDenda.style.display = 'block';
+                
+                // Auto check denda header and show denda box
+                const checkDenda = document.getElementById('check_denda');
+                if (checkDenda) {
+                    checkDenda.checked = true;
+                    const headerDenda = document.getElementById('header_denda');
+                    if (headerDenda) headerDenda.classList.add('header-active');
+                    const boxDenda = document.getElementById('box_denda');
+                    if (boxDenda) boxDenda.style.display = 'block';
+                }
+
+                denda.forEach(d => {
+                    const label = document.createElement('label');
+                    label.className = 'form-check py-1 border-bottom border-light';
+                    label.innerHTML = `
+                        <input class="form-check-input check-denda-item" type="checkbox" name="denda[${d.id}]" value="${d.nominal}" data-nominal="${d.nominal}" checked>
+                        <span class="form-check-label">
+                            <span class="font-weight-medium text-dark">${d.nama}</span>
+                            <small class="text-danger d-block">Tagihan: Rp ${d.nominal.toLocaleString('id-ID')}</small>
+                        </span>
+                    `;
+                    // Bind change listener for updateCalculations
+                    label.querySelector('.check-denda-item').addEventListener('change', updateCalculations);
+                    dendaContainer.appendChild(label);
+                });
+            } else {
+                if (cardDenda) cardDenda.style.display = 'none';
+            }
+        }
+        
+        // Trigger calculation to update total tagihan and show cash nominal buttons
+        updateCalculations();
+    }
+
+    function resetFormUI(preserveYear = false) {
+        // Save current year if preserving, else use default (Now)
+        let targetYear = "{{ 'now'|date('Y') }}";
+        const inputTahun = document.getElementById('input_tahun');
+        if(preserveYear && inputTahun) {
+            targetYear = inputTahun.value;
+        }
+
+        document.getElementById('form-scan-bayar').reset();
+        
+        // Restore/Set Year
+        if (inputTahun) inputTahun.value = targetYear;
+        
+        const checkRutin = document.getElementById('check_rutin');
+        if (checkRutin) checkRutin.checked = false;
+        const checkKhusus = document.getElementById('check_khusus');
+        if (checkKhusus) checkKhusus.checked = false;
+        const checkDenda = document.getElementById('check_denda');
+        if (checkDenda) checkDenda.checked = false;
+        
+        // Reset Header UI
+        const headerRutin = document.getElementById('header_rutin');
+        if (headerRutin) headerRutin.classList.remove('header-active');
+        const headerKhusus = document.getElementById('header_khusus');
+        if (headerKhusus) headerKhusus.classList.remove('header-active');
+        const headerDenda = document.getElementById('header_denda');
+        if (headerDenda) headerDenda.classList.remove('header-active');
+        
+        const boxRutin = document.getElementById('box_rutin');
+        if (boxRutin) boxRutin.style.display = 'none';
+        const boxKhusus = document.getElementById('box_khusus');
+        if (boxKhusus) boxKhusus.style.display = 'none';
+        const boxDenda = document.getElementById('box_denda');
+        if (boxDenda) boxDenda.style.display = 'none';
+        
+        const cardKhusus = document.getElementById('card-iuran-khusus');
+        if (cardKhusus) cardKhusus.style.display = 'none';
+        const cardDenda = document.getElementById('card-denda-ronda');
+        if (cardDenda) cardDenda.style.display = 'none';
+        
+        document.getElementById('quick-cash-buttons').innerHTML = '';
+        document.getElementById('btn-submit-bayar').disabled = true;
+        document.getElementById('txt_total_tagihan').innerText = "Rp 0";
+        document.getElementById('txt_kembalian').innerText = "Rp 0";
+        grandTotal = 0;
+        
+        const inputNominalKhusus = document.getElementById('input_nominal_khusus');
+        if (inputNominalKhusus) inputNominalKhusus.removeAttribute('name');
+
+        // Bersihkan class lunas & enable input
+        const bulanList = [1,2,3,4,5,6,7,8,9,10,11,12];
+        bulanList.forEach(m => {
+            const input = document.getElementById('btn_bulan_' + m);
+            const label = document.getElementById('label_bulan_' + m);
+            if(input && label) {
+                input.disabled = false;
+                input.checked = false;
+                label.classList.remove('btn-secondary', 'btn-light', 'disabled');
+                label.classList.add('btn-outline-primary');
+            }
+        });
+        
+        const dendaContainer = document.getElementById('denda-checkboxes-container');
+        if (dendaContainer) dendaContainer.innerHTML = '';
+    }
+
+    // --- UI HELPERS ---
+    function toggleCheck(id) {
+        const checkbox = document.getElementById(id);
+        checkbox.checked = !checkbox.checked;
+        checkbox.dispatchEvent(new Event('change')); // Trigger change logic
+    }
+
+    // --- LOGIKA HITUNGAN ---
+    const checkRutin = document.getElementById('check_rutin');
+    if (checkRutin) {
+        checkRutin.addEventListener('change', function() {
+            const header = document.getElementById('header_rutin');
+            if(this.checked) {
+                document.getElementById('box_rutin').style.display = 'block';
+                header.classList.add('header-active');
+            } else {
+                document.getElementById('box_rutin').style.display = 'none';
+                header.classList.remove('header-active');
+            }
+            updateCalculations();
+        });
+    }
+    
+    const checkKhusus = document.getElementById('check_khusus');
+    if (checkKhusus) {
+        checkKhusus.addEventListener('change', function() {
+            const header = document.getElementById('header_khusus');
+            if(this.checked) {
+                document.getElementById('box_khusus').style.display = 'block';
+                header.classList.add('header-active');
+            } else {
+                document.getElementById('box_khusus').style.display = 'none';
+                header.classList.remove('header-active');
+            }
+            updateCalculations();
+        });
+    }
+
+    const checkDenda = document.getElementById('check_denda');
+    if (checkDenda) {
+        checkDenda.addEventListener('change', function() {
+            const header = document.getElementById('header_denda');
+            if(this.checked) {
+                document.getElementById('box_denda').style.display = 'block';
+                header.classList.add('header-active');
+            } else {
+                document.getElementById('box_denda').style.display = 'none';
+                header.classList.remove('header-active');
+            }
+            updateCalculations();
+        });
+    }
+    
+    document.querySelectorAll('.check-bulan').forEach(cb => cb.addEventListener('change', updateCalculations));
+    
+    const selectProg = document.getElementById('select_program');
+    if (selectProg) {
+        selectProg.addEventListener('change', function() {
+            const inputNominal = document.getElementById('input_nominal_khusus');
+            const opt = this.options[this.selectedIndex];
+            if(opt.value) {
+                inputNominal.value = opt.dataset.nominal;
+                inputNominal.setAttribute('name', 'khusus[' + opt.value + ']');
+            } else {
+                inputNominal.value = '';
+                inputNominal.removeAttribute('name');
+            }
+            updateCalculations();
+        });
+    }
+    
+    const inputNominalKhusus = document.getElementById('input_nominal_khusus');
+    if (inputNominalKhusus) inputNominalKhusus.addEventListener('input', updateCalculations);
+    
+    document.getElementById('input_uang_terima').addEventListener('input', function() { calculateChange(this.value); });
+    
+    // Year Change Event
+    const inputTahun = document.getElementById('input_tahun');
+    if (inputTahun) {
+        inputTahun.addEventListener('change', function() {
+            if(currentWargaId) {
+                // Refresh data but PRESERVE the user's selected year
+                processWargaId(currentWargaId, true);
+            }
+        });
+    }
+
+    function updateCalculations() {
+        let total = 0;
+        const checkRutin = document.getElementById('check_rutin');
+        if(checkRutin && checkRutin.checked) {
+            // Hitung hanya yg dicentang dan TIDAK disabled
+            const checkedBoxes = document.querySelectorAll('.check-bulan:checked:not(:disabled)');
+            total += checkedBoxes.length * currentNominalRutin;
+        }
+        const checkKhusus = document.getElementById('check_khusus');
+        if(checkKhusus && checkKhusus.checked) {
+            total += parseInt(document.getElementById('input_nominal_khusus').value) || 0;
+        }
+        const checkDenda = document.getElementById('check_denda');
+        if(checkDenda && checkDenda.checked) {
+            const checkedDenda = document.querySelectorAll('.check-denda-item:checked');
+            checkedDenda.forEach(cb => {
+                total += parseInt(cb.dataset.nominal) || 0;
+            });
+        }
+        grandTotal = total;
+        document.getElementById('txt_total_tagihan').innerText = "Rp " + new Intl.NumberFormat('id-ID').format(total);
+        generateQuickButtons(total);
+        calculateChange(document.getElementById('input_uang_terima').value);
+    }
+
+    function generateQuickButtons(amount) {
+        const container = document.getElementById('quick-cash-buttons');
+        container.innerHTML = '';
+        if(amount <= 0) return;
+        
+        const notes = [1000, 2000, 5000, 10000, 20000, 50000, 75000, 100000];
+        let denoms = [amount];
+        
+        notes.forEach(note => {
+            if (note >= amount) {
+                denoms.push(note);
+            }
+        });
+
+        if (amount > 100000) {
+            let next50k = Math.ceil(amount / 50000) * 50000;
+            let next100k = Math.ceil(amount / 100000) * 100000;
+            denoms.push(next50k, next100k);
+        }
+        
+        let uniqueDenoms = [...new Set(denoms)].sort((a,b)=>a-b).slice(0,4);
+        
+        uniqueDenoms.forEach(val => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-outline-primary m-1 fw-bold flex-fill'; // Larger buttons for mobile
+            btn.innerText = (val === amount ? 'Uang Pas' : (val >= 1000 ? (val/1000) + 'k' : val));
+            btn.onclick = () => {
+                document.getElementById('input_uang_terima').value = val;
+                calculateChange(val);
+            };
+            container.appendChild(btn);
+        });
+    }
+
+    function calculateChange(cash) {
+        cash = parseInt(cash) || 0;
+        const change = cash - grandTotal;
+        const txtChange = document.getElementById('txt_kembalian');
+        const btnSubmit = document.getElementById('btn-submit-bayar');
+        
+        if (grandTotal > 0 && change >= 0) {
+            txtChange.innerText = "Rp " + new Intl.NumberFormat('id-ID').format(change);
+            txtChange.classList.remove('text-danger'); txtChange.classList.add('text-success');
+            btnSubmit.disabled = false;
+        } else {
+            txtChange.innerText = grandTotal > 0 ? "Kurang" : "Rp 0";
+            txtChange.classList.remove('text-success'); txtChange.classList.add('text-danger');
+            btnSubmit.disabled = true;
+        }
+    }
+
+    // Submit
+    document.getElementById('btn-submit-bayar').addEventListener('click', function() {
+        const formData = new FormData(document.getElementById('form-scan-bayar'));
+        this.disabled = true;
+        this.innerHTML = 'Memproses...';
+
+        fetch('{{ base_url }}/scan/bayar', { method: 'POST', body: formData })
+        .then(async res => {
+            const text = await res.text(); 
+            try {
+                const data = JSON.parse(text);
+                if(data.status === 'success') {
+                    if(data.recents) updateHistoryTable(data.recents);
+                    Swal.fire({ icon: 'success', title: 'Berhasil', text: data.msg, timer: 2000, showConfirmButton: false });
+                    tutupModalManual(); 
+                    
+                    // AUTO PRINT LOGIC
+                    const autoPrint = "{{ p.scan_auto_print|default('0') }}" === '1';
+                    if (autoPrint && data.new_ids && data.new_ids.length > 0) {
+                        data.new_ids.forEach((id, index) => {
+                            // Delay 1s per print to avoid race condition on Bluetooth
+                            setTimeout(() => {
+                                cetakStruk(id);
+                            }, index * 2000); 
+                        });
+                    }
+
+                } else {
+                    Swal.fire({ icon: 'warning', title: 'Gagal', text: data.msg });
+                }
+            } catch (e) {
+                console.error("Error:", text); 
+                Swal.fire({ icon: 'error', title: 'Error Server', text: "Terjadi kesalahan pada server!" });
+            }
+            this.disabled = false;
+            this.innerHTML = 'BAYAR';
+        })
+        .catch(err => {
+            console.error(err); 
+            Swal.fire({ icon: 'error', title: 'Koneksi Gagal', text: 'Gagal menghubungi server.' });
+            this.disabled = false;
+            this.innerHTML = 'BAYAR';
+        });
+    });
+
+    function updateHistoryTable(recents) {
+        // Update Desktop Table
+        const tbody = document.getElementById('table-history-body');
+        tbody.innerHTML = '';
+        if(recents && recents.length > 0) {
+            recents.forEach(row => {
+                let rp = new Intl.NumberFormat('id-ID').format(row.jumlah);
+                let html = `
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-truncate" style="max-width: 180px;">${row.pihak_kedua || '-'}</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">${row.keterangan.substring(0, 30)}</div>
+                        </td>
+                        <td class="text-end fw-bold text-success">Rp ${rp}</td>
+                    </tr>`;
+                tbody.insertAdjacentHTML('beforeend', html);
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="2" class="text-center text-muted py-3">Belum ada data hari ini.</td></tr>';
+        }
+
+        // Update Mobile List
+        const mobileList = document.getElementById('list-history-mobile');
+        if(mobileList) {
+            mobileList.innerHTML = '';
+            if(recents && recents.length > 0) {
+                recents.forEach(row => {
+                    let rp = new Intl.NumberFormat('id-ID').format(row.jumlah);
+                    let html = `
+                        <div class="list-group-item">
+                            <div class="row align-items-center">
+                                <div class="col">
+                                    <div class="font-weight-bold">${row.pihak_kedua || '-'}</div>
+                                    <div class="text-muted small">${row.keterangan.substring(0, 30)}</div>
+                                </div>
+                                <div class="col-auto">
+                                    <div class="text-success fw-bold">Rp ${rp}</div>
+                                </div>
+                            </div>
+                        </div>`;
+                    mobileList.insertAdjacentHTML('beforeend', html);
+                });
+            } else {
+                mobileList.innerHTML = '<div class="list-group-item text-center text-muted py-3">Belum ada data hari ini.</div>';
+            }
+        }
+    }
+
+    // Modal Helpers
+    function bukaModalManual() {
+        const modalEl = document.getElementById('modal-payment');
+        if (modalInstance) modalInstance.show();
+        setTimeout(() => {
+            if (!modalEl.classList.contains('show')) {
+                modalEl.classList.add('show-manual', 'show');
+                document.body.classList.add('modal-open');
+            }
+        }, 300);
+    }
+
+    function tutupModalManual() {
+        const modalEl = document.getElementById('modal-payment');
+        if (modalInstance) modalInstance.hide();
+        modalEl.classList.remove('show-manual', 'show');
+        document.body.classList.remove('modal-open');
+        resumeScanning();
+    }
+
+    function resumeScanning() {
+        isScanning = true;
+        // Fix: Resume hanya jika state PAUSED (3), bukan SCANNING (2)
+        if(html5QrCode && html5QrCode.getState() === 3) {
+            html5QrCode.resume();
+        }
+        const overlay = document.getElementById('scanner-visual-overlay');
+        if(overlay && isCameraRunning) overlay.style.display = 'flex';
+    }
+</script>
+<script>
+    // --- DIRECT PRINT LOGIC REUSED ---
+    function cetakStruk(id) {
+        // Fetch Data & Settings via API
+        fetch('{{ base_url }}/transaksi/get-json/' + id)
+            .then(res => res.json())
+            .then(json => {
+                if(json.status !== 'success') return; // Silent fail if error on auto-print
+
+                const t = json.data;
+                const s = json.settings;
+                const modeDriver = s.mode_driver_printer || 'usb';
+
+                if(modeDriver === 'usb') {
+                    // Default / USB Mode: Open Preview Tab
+                    window.open('{{ base_url }}/transaksi/bukti/' + id, '_blank');
+                } else {
+                    // Bluetooth Mode: Prepare RawBT Intent
+                    printDirectBluetooth(t, s);
+                }
+            })
+            .catch(err => {
+                console.error("Print Error:", err);
+            });
+    }
+
+    function printDirectBluetooth(t, s) {
+        var builder = new EscPosBuilder();
+        builder.init();
+        builder.font('A'); 
+        builder.bold(true);
+        builder.doubleStrike(true);
+        
+        builder.align('center');
+        builder.textLine('BUKTI TRANSAKSI');
+        builder.textLine(s.nama_rt || 'PENGURUS RT');
+        
+        // Header: Display CURRENT print time (not transaction time)
+        const now = new Date();
+        const nowDay = String(now.getDate()).padStart(2, '0');
+        const nowMonth = String(now.getMonth() + 1).padStart(2, '0');
+        const nowYear = now.getFullYear();
+        const nowHour = String(now.getHours()).padStart(2, '0');
+        const nowMin = String(now.getMinutes()).padStart(2, '0');
+        const printTime = `${nowDay}/${nowMonth}/${nowYear} ${nowHour}:${nowMin}`;
+        
+        builder.textLine(printTime);
+        builder.line('-');
+        
+        builder.align('left');
+        builder.bold(false);
+        builder.doubleStrike(false);
+        
+        // Transaction details: Parse transaction date for 'Tanggal:' field
+        let formattedDateShort = t.tanggal;
+        try {
+            let dateStr = String(t.tanggal).replace(' ', 'T');
+            let d = new Date(dateStr);
+            if(!isNaN(d.getTime())) {
+                const day = String(d.getDate()).padStart(2, '0');
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const yearShort = String(d.getFullYear()).slice(-2);
+                formattedDateShort = `${day}/${month}/${yearShort}`;
+            }
+        } catch(e) {}
+        
+        builder.textLine('ID Transaksi: #' + t.id);
+        builder.textLine('Tanggal: ' + formattedDateShort);
+        
+        let nama = t.nama_warga || t.pihak_kedua || null;
+        if(nama) {
+            builder.textLine('Nama: ' + nama);
+        }
+
+        builder.textLine('Kategori: ' + (t.nama_kategori || '-'));
+        builder.feed(1);
+        
+        builder.line('-');
+        builder.textLine('Keterangan:');
+        builder.textLine(t.keterangan || '-');
+        builder.line('-');
+
+        builder.align('right');
+        builder.size(2, 1);
+        let nominal = new Intl.NumberFormat('id-ID').format(t.jumlah);
+        builder.textLine('Rp ' + nominal);
+        builder.size(1, 1);
+        
+        builder.line('-');
+        builder.align('center');
+        builder.textLine('LUNAS');
+        builder.print(); 
+    }
+</script>
+
+{% include 'partials/escpos_js.twig' %}
+{% endblock %}

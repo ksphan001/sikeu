@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        body {
+            font-family: 'Helvetica', 'Arial', sans-serif;
+            font-size: 14px;
+            color: #333;
+            -webkit-print-color-adjust: exact;
+        }
+        .container {
+            width: 210mm;
+            margin: 20px auto;
+            background: #fff;
+        }
+        .kuitansi-box {
+            border: 1px solid #333;
+            padding: 30px;
+            position: relative;
+            background: #fff;
+            box-shadow: 0 0 0 3px #fff, 0 0 0 4px #333; /* Double border effect */
+            height: 105mm; /* Approx 1/3 A4 landscape-ish */
+            box-sizing: border-box;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+        }
+        .header h2 {
+            margin: 0;
+            font-family: 'Times New Roman', serif;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-size: 24px;
+        }
+        .school-info {
+            font-size: 10px;
+            text-align: right;
+            line-height: 1.2;
+        }
+        .row-item {
+            display: flex;
+            margin-bottom: 12px;
+            align-items: flex-start;
+        }
+        .label {
+            width: 160px;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .separator {
+            width: 20px;
+            text-align: center;
+        }
+        .content {
+            flex: 1;
+            border-bottom: 1px dotted #999;
+            padding-bottom: 2px;
+            position: relative;
+            min-height: 20px;
+        }
+        .money-box {
+            background-color: #f0f0f0;
+            border: 2px solid #333;
+            padding: 10px 20px;
+            font-weight: bold;
+            font-size: 18px;
+            display: inline-block;
+            margin-top: 30px;
+            border-radius: 8px 0 8px 0;
+            min-width: 250px;
+        }
+        .signatures {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            gap: 60px;
+            text-align: center;
+        }
+        .sig-block {
+            min-width: 160px;
+        }
+        .sig-space {
+            height: 70px;
+        }
+        .sig-name {
+            font-weight: bold;
+            text-decoration: underline;
+        }
+        
+        /* Watermark/Logo bg */
+        .bg-logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-15deg);
+            font-size: 100px;
+            color: rgba(0,0,0,0.03);
+            font-weight: bold;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @media print {
+            @page {
+                size: A4; /* Default A4 */
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+<body onload="window.print()">
+    <div class="container">
+        <div class="kuitansi-box">
+            <div class="bg-logo">KASBON</div>
+            
+            <div class="header">
+                <h2>Bukti Kasbon</h2>
+                <div class="school-info">
+                    <strong>No. Dokumen:</strong> KASBON/{{ kasbon.id }}/{{ kasbon.tanggal_pengajuan | date('m/Y') }}<br>
+                    <strong>Tanggal:</strong> {{ kasbon.tanggal_pengajuan | tanggal_indo }}
+                </div>
+            </div>
+
+            <div class="row-item">
+                <div class="label">Sudah Terima Dari</div>
+                <div class="separator">:</div>
+                <div class="content">Bendahara RT</div>
+            </div>
+            
+            <div class="row-item">
+                <div class="label">Uang Sejumlah</div>
+                <div class="separator">:</div>
+                <div class="content" style="font-style: italic; background-color: #eee; padding-left: 5px;"># {{ terbilang }} #</div>
+            </div>
+            
+            <div class="row-item">
+                <div class="label">Untuk Pembayaran</div>
+                <div class="separator">:</div>
+                <div class="content">{{ kasbon.keperluan }}</div>
+            </div>
+
+            <div class="money-box">
+                Rp {{ kasbon.nominal_diajukan | number_format(0, ',', '.') }}
+            </div>
+
+            <div class="signatures">
+                <div class="sig-block">
+                    <div>Mengetahui,</div>
+                    <div>Bendahara RT</div>
+                    <div class="sig-space"></div>
+                    <div class="sig-name">{{ pengaturan.nama_bendahara | default('(..........................)') }}</div>
+                </div>
+                <div class="sig-block">
+                    <div>Penerima,</div>
+                    <div class="sig-space"></div>
+                    <div class="sig-name">{{ kasbon.nama_penerima }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

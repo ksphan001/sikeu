@@ -1,0 +1,930 @@
+{% extends "layout/base.twig" %}
+
+{% block content %}
+<style>
+    /* Full Height Modal on Mobile for Edit Warga & Akses Portal */
+    @media (max-width: 991.98px) {
+        #modal-warga .modal-dialog,
+        #modal-akses-portal .modal-dialog {
+            margin: 0 !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            height: 100% !important;
+        }
+        #modal-warga #form-warga,
+        #modal-akses-portal #form-akses-portal {
+            display: flex !important;
+            flex-direction: column !important;
+            height: 100% !important;
+            width: 100% !important;
+        }
+        #modal-warga .modal-content,
+        #modal-akses-portal .modal-content {
+            height: 100% !important;
+            border-radius: 0 !important;
+            border: none !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+        }
+        #modal-warga .modal-body,
+        #modal-akses-portal .modal-body {
+            flex: 1 1 auto !important;
+            overflow-y: auto !important;
+            padding: 1.5rem !important;
+        }
+        #modal-warga .modal-footer,
+        #modal-akses-portal .modal-footer {
+            flex-shrink: 0 !important;
+        }
+    }
+</style>
+{% import "macros/honorific.twig" as h %}
+<div class="page-header d-print-none">
+  <div class="container-xl">
+    <div class="row g-2 align-items-center">
+      <!-- Page Title -->
+      <div class="col-6 col-md order-1">
+        <h2 class="page-title">Data Warga</h2>
+        <div class="text-muted mt-1 d-none d-md-block">Total: {{ total_warga }} Kepala Keluarga</div>
+      </div>
+      
+      <div class="col-6 col-md-auto order-2 order-md-3 d-flex justify-content-end">
+        <div class="btn-list">
+          <div class="dropdown d-inline-block">
+              <!-- Mobile Trigger (Icon only) -->
+              <button type="button" class="btn btn-secondary btn-icon d-sm-none" data-bs-toggle="dropdown">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z" /></svg>
+              </button>
+              <!-- Desktop Trigger (Text) -->
+              <button type="button" class="btn btn-secondary dropdown-toggle d-none d-sm-inline-block" data-bs-toggle="dropdown">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><path d="M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z" /></svg>
+                  <span class="ms-1">Laporan</span>
+              </button>
+
+              <div class="dropdown-menu">
+                     <a class="dropdown-item" href="{{ base_url }}/warga/cetak-daftar" target="_blank">
+                        Daftar Hadir / Absensi
+                     </a>
+                     <div class="dropdown-divider"></div>
+                     <a class="dropdown-item" href="{{ base_url }}/warga/cetak-qr" target="_blank">
+                        Cetak QR Code
+                     </a>
+                     <a class="dropdown-item" href="#" id="btn-cetak-massal">
+                        Cetak Kartu Iuran (Massal)
+                     </a>
+                     <a class="dropdown-item" href="#" id="btn-laporan-matriks">
+                        Laporan Matriks Iuran
+                     </a>
+                     <a class="dropdown-item" href="#" id="btn-cetak-tunggakan">
+                        Laporan Tunggakan
+                     </a>
+              </div>
+          </div>
+
+          <!-- Mobile Add (Square) -->
+          <a href="#" class="btn btn-primary btn-icon d-sm-none" id="btn-tambah-mobile" aria-label="Tambah">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+          </a>
+          <!-- Desktop Add (Text) -->
+          <a href="#" class="btn btn-primary d-none d-sm-inline-block" id="btn-tambah">
+            <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+            <span class="ms-1">Tambah</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Search & Filter Form (Mobile: Bottom Full Width, Desktop: Center) -->
+      <div class="col-12 col-md-auto order-3 order-md-2">
+        <form action="{{ base_url }}/warga" method="GET" class="d-flex gap-2 w-100 w-md-auto">
+            <input type="hidden" name="status" value="{{ current_status }}">
+            <div class="input-group flex-grow-1">
+                <input type="text" name="q" value="{{ current_keyword }}" class="form-control" placeholder="Cari..." aria-label="Search">
+                <button class="btn btn-primary btn-icon" type="submit" aria-label="Cari">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="10" cy="10" r="7" /><line x1="21" y1="21" x2="15" y2="15" /></svg>
+                </button>
+            </div>
+            
+            <select name="status" class="form-select w-auto" onchange="this.form.submit()">
+                <option value="aktif" {{ current_status == 'aktif' ? 'selected' : '' }}>Aktif</option>
+                <option value="pindah" {{ current_status == 'pindah' ? 'selected' : '' }}>Non-Aktif</option>
+                <option value="all" {{ current_status == 'all' ? 'selected' : '' }}>Semua</option>
+            </select>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page-body">
+  <div class="container-xl">
+    
+    {# Sub-navigasi Tab Warga di Mobile #}
+    <ul class="nav nav-tabs nav-fill mb-3 d-lg-none finance-mobile-tabs">
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'warga' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/warga" {% if active_menu == 'warga' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="9" cy="7" r="4" /><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /><path d="M21 21v-2a4 4 0 0 0 -3 -3.85" /></svg>
+          Menu Warga
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if active_menu == 'pertemuan' %}active fw-bold{% else %}text-muted{% endif %}" href="{{ base_url }}/pertemuan" {% if active_menu == 'pertemuan' %}style="color: #206bc4;"{% endif %}>
+          <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><rect x="4" y="5" width="16" height="16" rx="2" /><line x1="16" y1="3" x2="16" y2="7" /><line x1="8" y1="3" x2="8" y2="7" /><line x1="4" y1="11" x2="20" y2="11" /><rect x="8" y="15" width="2" height="2" /></svg>
+          Agenda Warga
+        </a>
+      </li>
+    </ul>
+
+    {% if flash %}
+    <div class="alert alert-{{ flash.type }} alert-dismissible" role="alert">
+      <div>{{ flash.msg }}</div>
+      <a class="btn-close" data-bs-dismiss="alert" aria-label="close"></a>
+    </div>
+    {% endif %}
+
+    <!-- Tampilan Desktop (Tabel) -->
+    <div class="card d-none d-md-block">
+      <div class="table-responsive">
+        <table class="table table-vcenter card-table">
+          <thead>
+            <tr>
+              <th class="w-1">No</th>
+              <th>Nama Warga</th>
+              <th>Alamat</th>
+              <th>Status Kewajiban</th>
+              <th>Status</th>
+              <th class="w-1">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in warga_list %}
+            <tr>
+              <td><span class="text-muted">{{ loop.index }}</span></td>
+              <td>
+                <div class="font-weight-medium">
+                    {{ h.sapaan(row.jenis_kelamin, row.status_perkawinan) }}<a href="{{ base_url }}/warga/detail/{{ row.id }}" class="text-reset">{{ row.nama_warga }}</a>
+                </div>
+              </td>
+              <td class="text-muted">{{ row.alamat }} No. {{ row.no_rumah|default('-') }}</td>
+              <td>
+                {% if row.wajib_iuran == 'ya' %}
+                   <span class="badge bg-green-lt">Wajib Iuran</span>
+                {% else %}
+                   <span class="badge bg-red-lt">Bebas Iuran</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if row.status == 'aktif' %}
+                  <span class="badge bg-green-lt">Aktif</span>
+                {% else %}
+                  <span class="badge bg-secondary-lt">Pindah/Non-Aktif</span>
+                {% endif %}
+              </td>
+              <td>
+                <div class="dropdown">
+                  <button class="btn btn-icon btn-ghost-secondary" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                  </button>
+                  <div class="dropdown-menu dropdown-menu-end">
+                     <h6 class="dropdown-header">Aksi</h6>
+                     
+                     <a class="dropdown-item" href="{{ base_url }}/warga/detail/{{ row.id }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="2" /><path d="M22 12c-2.667 4.667 -6 7 -10 7s-7.333 -2.333 -10 -7c2.667 -4.667 6 -7 10 -7s7.333 2.333 10 7" /></svg>
+                        Detail Warga
+                     </a>
+                     
+                     <button type="button" class="dropdown-item btn-edit"
+                          data-id="{{ row.id }}"
+                          data-nama="{{ row.nama_warga }}"
+                          data-username="{{ row.username }}"
+                          data-nik="{{ row.nik }}"
+                          data-tmpl="{{ row.tempat_lahir }}"
+                          data-tgll="{{ row.tanggal_lahir }}"
+                          data-jk="{{ row.jenis_kelamin }}"
+                          data-agama="{{ row.agama }}"
+                          data-kawin="{{ row.status_perkawinan }}"
+                          data-pekerjaan="{{ row.pekerjaan }}"
+                          data-pendidikan="{{ row.pendidikan }}"
+                          data-alamat="{{ row.alamat }}"
+                          data-norumah="{{ row.no_rumah }}"
+                          data-hp="{{ row.no_hp }}"
+                          data-jml_kel="{{ row.jumlah_keluarga }}"
+                          data-nominal="{{ row.nominal_iuran }}"
+                          data-wajib="{{ row.wajib_iuran }}"
+                          data-peserta="{{ row.is_peserta_rapat }}"
+                          data-tglmasuk="{{ row.tanggal_masuk }}"
+                          data-wajibjaga="{{ row.wajib_jaga }}"
+                          data-page="{{ pagination.current_page }}"
+                          data-status="{{ row.status }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7h-3a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-3" /><path d="M9 15h3l8.5 -8.5a1.5 1.5 0 0 0 -4 -4l-8.5 8.5v3" /><line x1="16" y1="5" x2="19" y2="8" /></svg>
+                        Edit Data
+                     </button>
+
+                     <button type="button" class="dropdown-item btn-akses-portal"
+                             data-id="{{ row.id }}"
+                             data-nama="{{ row.nama_warga }}"
+                             data-username="{{ row.username }}"
+                             data-page="{{ pagination.current_page }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" /></svg>
+                        Pengaturan User & Password
+                     </button>
+
+                     <div class="dropdown-divider"></div>
+
+                     <a href="{{ base_url }}/warga/hapus/{{ row.id }}" class="dropdown-item text-danger btn-delete" data-nama="{{ row.nama_warga }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                        Hapus Data
+                     </a>
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center py-4 text-muted">Belum ada data warga.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tampilan Mobile (Standardized Card) -->
+    <div class="row row-cards d-md-none">
+        {% for row in warga_list %}
+        <div class="col-12">
+            <div class="card card-premium shadow-sm mb-2">
+                <!-- Status Color Strip (Top) -->
+                <div class="card-status-top {{ row.status == 'aktif' ? 'bg-success' : 'bg-secondary' }}"></div>
+                
+                <div class="card-body p-3">
+                    <!-- Header: Name, Badge, and Kebab -->
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-bold fs-3 text-truncate pe-2" style="max-width: 250px;">
+                                {{ h.sapaan(row.jenis_kelamin, row.status_perkawinan) }}<a href="{{ base_url }}/warga/detail/{{ row.id }}" class="text-reset">{{ row.nama_warga }}</a>
+                            </div>
+                            <!-- Status Badge moved here -->
+                            {% if row.status == 'aktif' %}
+                                <span class="badge bg-green-lt">Aktif</span>
+                            {% else %}
+                                <span class="badge bg-secondary-lt">Non-Aktif/Pindah</span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Kebab Menu (Top Right) -->
+                        <div class="dropdown">
+                            <a href="#" class="btn btn-link btn-icon text-muted" data-bs-toggle="dropdown" data-bs-boundary="viewport" data-bs-popper-config='{"strategy":"fixed"}' aria-label="Menu Lainnya">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-dots-vertical" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /><circle cx="12" cy="5" r="1" /></svg>
+                            </a>
+                            <div class="dropdown-menu dropdown-menu-end dropdown-menu-mobile-sheet">
+                                <h6 class="dropdown-header">Aksi</h6>
+                                <a class="dropdown-item" href="{{ base_url }}/warga/detail/{{ row.id }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-eye me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="2" /><path d="M22 12c-2.667 4.667 -6 7 -10 7s-7.333 -2.333 -10 -7c2.667 -4.667 6 -7 10 -7s7.333 2.333 10 7" /></svg>
+                                    Detail Warga
+                                </a>
+                                <button type="button" class="dropdown-item btn-edit"
+                                    data-id="{{ row.id }}"
+                                    data-nama="{{ row.nama_warga }}"
+                                    data-username="{{ row.username }}"
+                                    data-nik="{{ row.nik }}"
+                                    data-tmpl="{{ row.tempat_lahir }}"
+                                    data-tgll="{{ row.tanggal_lahir }}"
+                                    data-jk="{{ row.jenis_kelamin }}"
+                                    data-agama="{{ row.agama }}"
+                                    data-kawin="{{ row.status_perkawinan }}"
+                                    data-pekerjaan="{{ row.pekerjaan }}"
+                                    data-pendidikan="{{ row.pendidikan }}"
+                                    data-alamat="{{ row.alamat }}"
+                                    data-norumah="{{ row.no_rumah }}"
+                                    data-hp="{{ row.no_hp }}"
+                                    data-jml_kel="{{ row.jumlah_keluarga }}"
+                                    data-nominal="{{ row.nominal_iuran }}"
+                                    data-wajib="{{ row.wajib_iuran }}"
+                                    data-peserta="{{ row.is_peserta_rapat }}"
+                                    data-tglmasuk="{{ row.tanggal_masuk }}"
+                                    data-wajibjaga="{{ row.wajib_jaga }}"
+                                    data-page="{{ pagination.current_page }}"
+                                    data-status="{{ row.status }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-edit me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 7h-3a2 2 0 0 0 -2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2v-3" /><path d="M9 15h3l8.5 -8.5a1.5 1.5 0 0 0 -4 -4l-8.5 8.5v3" /><line x1="16" y1="5" x2="19" y2="8" /></svg>
+                                    Edit Data
+                                </button>
+                                <button type="button" class="dropdown-item btn-akses-portal"
+                                        data-id="{{ row.id }}"
+                                        data-nama="{{ row.nama_warga }}"
+                                        data-username="{{ row.username }}"
+                                        data-page="{{ pagination.current_page }}">
+                                   <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-inline me-1" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3" /></svg>
+                                   Pengaturan User & Password
+                                </button>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item text-danger btn-delete" href="{{ base_url }}/warga/hapus/{{ row.id }}" data-nama="{{ row.nama_warga }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-trash me-2" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><line x1="4" y1="7" x2="20" y2="7" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3" /></svg>
+                                    Hapus Data
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Details (Address & Iuran) -->
+                    <div class="mb-2">
+                        <div class="d-flex align-items-start mb-2 text-secondary">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-map-pin me-2 text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="11" r="3" /><path d="M17.657 16.657l-4.243 4.243a3 3 0 0 1 -4.242 0l-4.244 -4.243a8 8 0 1 1 11.314 0z" /></svg>
+                             <span class="text-truncate">{{ row.alamat }} {{ row.no_rumah ? '(No. ' ~ row.no_rumah ~ ')' : '' }}</span>
+                        </div>
+                        
+                        <div class="d-flex align-items-center text-secondary">
+                             {% if row.wajib_iuran == 'ya' %}
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-cash me-2 text-green" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><rect x="7" y="9" width="14" height="10" rx="2" /><circle cx="14" cy="14" r="2" /><path d="M17 9v-2a2 2 0 0 0 -2 -2h-10a2 2 0 0 0 -2 2v6a2 2 0 0 0 2 2h2" /></svg>
+                                <span class="fw-bold text-dark">Rp {{ row.nominal_iuran|number_format(0, ',', '.') }}</span>
+                             {% else %}
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-circle-off me-2 text-muted" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M20.042 16.045a9 9 0 0 0 -12.087 -12.087m-2.318 1.677a9 9 0 1 0 12.725 12.73" /><path d="M3 3l18 18" /></svg>
+                                <span class="text-muted">Bebas Iuran</span>
+                             {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="empty">
+                <div class="empty-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="icon" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><circle cx="12" cy="12" r="9" /><line x1="9" y1="10" x2="9.01" y2="10" /><line x1="15" y1="10" x2="15.01" y2="10" /><path d="M9.5 15a3.5 3.5 0 0 0 5 0" /></svg>
+                </div>
+                <p class="empty-title">Tidak ada data warga</p>
+                <p class="empty-subtitle text-muted"> Belum ada data warga yang sesuai dengan kriteria pencarian.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+      <div class="d-none d-md-block">
+          {% include "partials/pagination.twig" %}
+      </div>
+      <div class="d-md-none mt-3 pb-4 mb-4">
+          {% include "partials/pagination.twig" %}
+      </div>
+    </div>
+  </div>
+
+
+
+<!-- Modal Warga -->
+<div class="modal modal-blur fade" id="modal-warga" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-lg" role="document">
+    <form action="{{ base_url }}/warga/simpan" method="POST" id="form-warga">
+        {{ csrf_field | raw }}
+        <input type="hidden" name="id" id="input-id"> 
+        <input type="hidden" name="page" id="input-page">
+        <input type="hidden" name="status" id="input-status-filter">
+        <input type="hidden" name="q" id="input-q-filter">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="modal-title">Tambah Warga Baru</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label required">Nama Warga</label>
+                    <input type="text" class="form-control" name="nama_warga" id="input-nama" placeholder="Nama sesuai KTP" required>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">NIK</label>
+                    <input type="text" class="form-control" name="nik" id="input-nik" placeholder="Nomor Induk Kependudukan">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tempat Lahir</label>
+                    <input type="text" class="form-control" name="tempat_lahir" id="input-tempat-lahir" placeholder="Kota Kelahiran">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tanggal Lahir</label>
+                    <input type="date" class="form-control" name="tanggal_lahir" id="input-tanggal-lahir">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Jenis Kelamin</label>
+                    <select class="form-select" name="jenis_kelamin" id="input-jk">
+                        <option value="">- Pilih -</option>
+                        <option value="L">Laki-laki</option>
+                        <option value="P">Perempuan</option>
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Agama</label>
+                    <select class="form-select" name="agama" id="input-agama">
+                        <option value="">- Pilih -</option>
+                        {% set agamas = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Konghucu', 'Lainnya'] %}
+                        {% for ag in agamas %}
+                            <option value="{{ ag }}">{{ ag }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Status Perkawinan</label>
+                    <select class="form-select" name="status_perkawinan" id="input-kawin">
+                        <option value="">- Pilih -</option>
+                        <option value="Belum Kawin">Belum Kawin</option>
+                        <option value="Kawin">Kawin</option>
+                        <option value="Cerai Hidup">Cerai Hidup</option>
+                        <option value="Cerai Mati">Cerai Mati</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Pekerjaan</label>
+                    <input type="text" class="form-control" name="pekerjaan" id="input-pekerjaan" placeholder="Pekerjaan saat ini">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Pendidikan Terakhir</label>
+                    <input type="text" class="form-control" name="pendidikan" id="input-pendidikan" placeholder="SD/SMP/SMA/S1...">
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label required">Alamat / Blok</label>
+                    <input type="text" class="form-control" name="alamat" id="input-alamat" placeholder="Contoh: Blok A" required>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label required">Nomor Rumah</label>
+                    <input type="text" class="form-control" name="no_rumah" id="input-norumah" placeholder="No. 12" required>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Nomor HP / WA</label>
+                    <input type="text" class="form-control" name="no_hp" id="input-hp" placeholder="0812...">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Jumlah Anggota Keluarga</label>
+                    <input type="number" class="form-control" name="jumlah_keluarga" id="input-jumlah-keluarga" value="1" min="1">
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label required">Nominal Iuran</label>
+                    <div class="input-group">
+                        <span class="input-group-text">Rp</span>
+                        <input type="number" class="form-control" name="nominal_iuran" id="input-nominal" value="15000" required>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Kewajiban Iuran</label>
+                    <select class="form-select" name="wajib_iuran" id="input-wajib">
+                        <option value="ya">Wajib Bayar</option>
+                        <option value="tidak">Bebas Iuran</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Tanggal Masuk</label>
+                    <input type="date" class="form-control" name="tanggal_masuk" id="input-tgl-masuk">
+                    <small class="form-hint">Kosongkan jika warga lama (ikut sejak Januari)</small>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">Kewajiban Jaga Ronda</label>
+                    <select class="form-select" name="wajib_jaga" id="input-wajib-jaga">
+                        <option value="ya">Wajib Jaga</option>
+                        <option value="tidak">Bebas Jaga</option>
+                    </select>
+                    <small class="form-hint">Apakah warga ini berkewajiban untuk ronda malam.</small>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" name="is_peserta_rapat" id="input-peserta-rapat" value="1">
+                    <span class="form-check-label">Peserta Rapat Rutin</span>
+                </label>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Status Warga</label>
+                <select class="form-select" name="status" id="input-status">
+                    <option value="aktif">Aktif</option>
+                    <option value="pindah">Pindah / Non-Aktif</option>
+                </select>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <a href="#" class="btn btn-link link-secondary" data-bs-dismiss="modal">Batal</a>
+            <button type="submit" class="btn btn-primary ms-auto">Simpan Data</button>
+          </div>
+        </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Akses Portal (User & Password Warga) -->
+<div class="modal modal-blur fade" id="modal-akses-portal" tabindex="-1" role="dialog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+    <form action="" method="POST" id="form-akses-portal">
+        {{ csrf_field | raw }}
+        <input type="hidden" name="page" id="portal-input-page">
+        <input type="hidden" name="status" id="portal-input-status">
+        <input type="hidden" name="q" id="portal-input-q">
+        <div class="modal-content shadow-lg">
+          <div class="modal-header bg-primary text-white py-2">
+            <h5 class="modal-title">Pengaturan Akun Portal</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="text-center mb-3">
+                <div class="fw-bold text-dark" id="portal-display-nama" style="font-size: 1.1rem;"></div>
+                <div class="text-muted small">Kelola username dan password portal warga</div>
+            </div>
+            
+            <div class="mb-3">
+                <label class="form-label required">Username Portal</label>
+                <input type="text" class="form-control" name="username" id="portal-input-username" placeholder="Contoh: fajarnugroho" required>
+                <small class="form-hint text-muted">Huruf kecil & angka saja.</small>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password Baru</label>
+                <input type="password" class="form-control" name="password" id="portal-input-password" placeholder="Kosongkan jika tidak diubah">
+                <small class="form-hint text-muted">Isi hanya jika ingin mengubah/mereset password.</small>
+            </div>
+          </div>
+          <div class="modal-footer pt-0 border-top-0">
+            <div class="row w-100">
+                <div class="col-6 ps-0">
+                    <button type="button" class="btn btn-ghost-secondary w-100" data-bs-dismiss="modal">Batal</button>
+                </div>
+                <div class="col-6 pe-0">
+                    <button type="submit" class="btn btn-primary w-100">Simpan</button>
+                </div>
+            </div>
+          </div>
+        </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block js %}
+<script>
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    const modalElement = document.getElementById('modal-warga');
+    const modalTitle = document.getElementById('modal-title');
+    const form = document.getElementById('form-warga');
+
+    // Inputs
+    const idInput = document.getElementById('input-id');
+    const namaInput = document.getElementById('input-nama');
+    const nikInput = document.getElementById('input-nik'); // NEW
+    const tempatLahirInput = document.getElementById('input-tempat-lahir'); // NEW
+    const tanggalLahirInput = document.getElementById('input-tanggal-lahir'); // NEW
+    const jkInput = document.getElementById('input-jk');
+    const agamaInput = document.getElementById('input-agama'); // NEW
+    const kawinInput = document.getElementById('input-kawin');
+    
+    const pekerjaanInput = document.getElementById('input-pekerjaan'); // NEW
+    const pendidikanInput = document.getElementById('input-pendidikan'); // NEW
+    
+    const alamatInput = document.getElementById('input-alamat');
+    const noRumahInput = document.getElementById('input-norumah');
+    const hpInput = document.getElementById('input-hp'); // NEW
+    
+    const jumlahKeluargaInput = document.getElementById('input-jumlah-keluarga'); // NEW
+    const nominalInput = document.getElementById('input-nominal');
+    const wajibInput = document.getElementById('input-wajib');
+    const tglMasukInput = document.getElementById('input-tgl-masuk'); // NEW
+    const wajibJagaInput = document.getElementById('input-wajib-jaga'); // NEW
+    const pesertaRapatInput = document.getElementById('input-peserta-rapat'); // NEW
+    const statusInput = document.getElementById('input-status');
+    const pageInput = document.getElementById('input-page'); // NEW pagination
+
+    // Helper: Buka Modal Manual
+    function openModal() {
+        modalElement.removeAttribute('aria-hidden');
+        modalElement.classList.add('show');
+        modalElement.style.display = 'block';
+        modalElement.setAttribute('aria-modal', 'true');
+        modalElement.removeAttribute('inert');
+        document.body.classList.add('modal-open');
+        
+        if (!document.querySelector('.modal-backdrop')) {
+            const backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop fade show';
+            document.body.appendChild(backdrop);
+        }
+    }
+
+    // Helper: Tutup Modal Manual
+    function closeModal() {
+        if (document.activeElement) {
+            document.activeElement.blur(); 
+        }
+        modalElement.classList.remove('show');
+        modalElement.style.display = 'none';
+        modalElement.setAttribute('aria-hidden', 'true');
+        modalElement.removeAttribute('aria-modal');
+        modalElement.setAttribute('inert', ''); 
+        document.body.classList.remove('modal-open');
+        const backdrop = document.querySelector('.modal-backdrop');
+        if (backdrop) {
+            backdrop.remove();
+        }
+    }
+
+    // Bind Tombol Close
+    const closeButtons = modalElement.querySelectorAll('[data-bs-dismiss="modal"]');
+    closeButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            closeModal();
+        });
+    });
+
+    // 1. Reset Form saat tombol Tambah diklik
+    const btnTambah = document.getElementById('btn-tambah');
+    const btnTambahMobile = document.getElementById('btn-tambah-mobile');
+
+    function handleTambah(e) {
+        e.preventDefault(); 
+        form.reset();
+        idInput.value = ''; 
+        modalTitle.innerText = 'Tambah Warga Baru';
+        statusInput.value = 'aktif'; 
+        nominalInput.value = '15000';
+        wajibJagaInput.value = 'ya';
+        pageInput.value = ''; // Reset Pagination for new data
+        pesertaRapatInput.checked = false; 
+        
+        document.getElementById('input-status-filter').value = '{{ current_status }}';
+        document.getElementById('input-q-filter').value = '{{ current_keyword }}';
+
+        openModal();
+    }
+
+    if(btnTambah) {
+        btnTambah.addEventListener('click', handleTambah);
+    }
+    if(btnTambahMobile) {
+        btnTambahMobile.addEventListener('click', handleTambah);
+    }
+
+    // 2. Isi Form saat tombol Edit diklik
+    // Kita gunakan delegasi event atau bind ulang, tapi karena static ini cukup
+    const editButtons = document.querySelectorAll('.btn-edit');
+    editButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const d = this.dataset;
+
+            idInput.value = d.id;
+            namaInput.value = d.nama;
+            nikInput.value = d.nik || '';
+            tempatLahirInput.value = d.tmpl || '';
+            tanggalLahirInput.value = d.tgll || '';
+            
+            // JK
+            if (d.jk == 'L' || d.jk == 'Laki-laki') jkInput.value = 'L';
+            else if (d.jk == 'P' || d.jk == 'Perempuan') jkInput.value = 'P';
+            else jkInput.value = '';
+
+            agamaInput.value = d.agama || '';
+            
+            // Status Perkawinan Mapping
+            // Pastikan value 'Menikah' diubah jadi 'Kawin' agar sesuai Honorific
+            let kawinVal = d.kawin;
+            if (kawinVal === 'Menikah') kawinVal = 'Kawin';
+            else if (kawinVal === 'Belum Menikah') kawinVal = 'Belum Kawin';
+            kawinInput.value = kawinVal;
+
+            pekerjaanInput.value = d.pekerjaan || '';
+            pendidikanInput.value = d.pendidikan || '';
+            
+            alamatInput.value = d.alamat;
+            noRumahInput.value = d.norumah || '';
+            hpInput.value = d.hp || '';
+            
+            jumlahKeluargaInput.value = d.jml_kel || 1;
+            nominalInput.value = d.nominal;
+            wajibInput.value = d.wajib;
+            tglMasukInput.value = d.tglmasuk || ''; // Populate Tanggal Masuk
+            wajibJagaInput.value = d.wajibjaga || 'ya';
+            pesertaRapatInput.checked = (d.peserta == '1');
+            statusInput.value = d.status;
+            pageInput.value = d.page; // Set pagination page
+
+            document.getElementById('input-status-filter').value = '{{ current_status }}';
+            document.getElementById('input-q-filter').value = '{{ current_keyword }}';
+
+            modalTitle.innerText = 'Edit Data Warga';
+            openModal();
+        });
+    });
+    // 3. SweetAlert untuk Hapus
+    const deleteButtons = document.querySelectorAll('.btn-delete');
+    deleteButtons.forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const href = this.getAttribute('href');
+            const nama = this.getAttribute('data-nama');
+
+            Swal.fire({
+                title: 'Hapus Warga?',
+                text: `Data warga "${nama}" dan riwayat iurannya akan dihapus permanen!`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Ya, Hapus!',
+                cancelButtonText: 'Batal'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = href;
+                }
+            });
+        });
+    });
+
+
+    // 4. Cetak Kartu Massal (Pilih Tahun & Mode)
+    const btnCetakMassal = document.getElementById('btn-cetak-massal');
+    if (btnCetakMassal) {
+        btnCetakMassal.addEventListener('click', function(e) {
+            e.preventDefault();
+            Swal.fire({
+                title: 'Cetak Massal',
+                html: `
+                    <div class="mb-3">
+                        <label class="form-label">Tahun (Awal)</label>
+                        <input type="number" id="swal-tahun" class="form-control" value="${new Date().getFullYear()}">
+                    </div>
+                    <div class="mb-3 text-start">
+                        <label class="form-label">Mode Cetak</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="swal-mode" id="mode-standard" value="standard" checked>
+                            <label class="form-check-label" for="mode-standard">
+                                Standar (4 Warga / Halaman)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="swal-mode" id="mode-4tahun" value="4tahun">
+                            <label class="form-check-label" for="mode-4tahun">
+                                4 Tahun (1 Warga 4 Tahun / Halaman)
+                            </label>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Cetak',
+                cancelButtonText: 'Batal',
+                preConfirm: () => {
+                    const tahun = document.getElementById('swal-tahun').value;
+                    const mode = document.querySelector('input[name="swal-mode"]:checked').value;
+                    if (!tahun) {
+                        Swal.showValidationMessage('Tahun harus diisi!');
+                    }
+                    return { tahun: tahun, mode: mode };
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const { tahun, mode } = result.value;
+                    const url = "{{ base_url }}/iuran/cetak-massal?tahun=" + tahun + "&mode=" + mode;
+                    window.open(url, '_blank');
+                }
+            });
+        });
+    }
+
+    // 4b. Laporan Matriks (Pilih Tahun)
+    const btnLaporanMatriks = document.getElementById('btn-laporan-matriks');
+    if (btnLaporanMatriks) {
+        btnLaporanMatriks.addEventListener('click', function(e) {
+            e.preventDefault();
+            Swal.fire({
+                title: 'Laporan Matriks',
+                text: 'Masukkan Tahun Laporan:',
+                input: 'number',
+                inputValue: new Date().getFullYear(),
+                showCancelButton: true,
+                confirmButtonText: 'Buka Laporan',
+                cancelButtonText: 'Batal',
+                inputValidator: (value) => {
+                    if (!value) {
+                        return 'Tahun harus diisi!';
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const tahun = result.value;
+                    const url = "{{ base_url }}/iuran/laporan?tahun=" + tahun;
+                    window.open(url, '_blank');
+                }
+            });
+        });
+    }
+
+    // 4c. Laporan Tunggakan (Pilih Tahun)
+    const btnCetakTunggakan = document.getElementById('btn-cetak-tunggakan');
+    if (btnCetakTunggakan) {
+        btnCetakTunggakan.addEventListener('click', function(e) {
+            e.preventDefault();
+            Swal.fire({
+                title: 'Laporan Tunggakan',
+                text: 'Masukkan Tahun Laporan:',
+                input: 'number',
+                inputValue: new Date().getFullYear(),
+                showCancelButton: true,
+                confirmButtonText: 'Buka Laporan',
+                cancelButtonText: 'Batal',
+                inputValidator: (value) => {
+                    if (!value) {
+                        return 'Tahun harus diisi!';
+                    }
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const tahun = result.value;
+                    const url = "{{ base_url }}/iuran/cetak-tunggakan?tahun=" + tahun;
+                    window.open(url, '_blank');
+                }
+            });
+        });
+    }
+
+    // --- NEW: JS UNTUK MODAL AKSES PORTAL WARGA ---
+    const modalAksesPortal = document.getElementById('modal-akses-portal');
+    const formAksesPortal = document.getElementById('form-akses-portal');
+    const portalDisplayNama = document.getElementById('portal-display-nama');
+    const portalInputUsername = document.getElementById('portal-input-username');
+    const portalInputPassword = document.getElementById('portal-input-password');
+
+    function openAksesPortalModal() {
+        modalAksesPortal.removeAttribute('aria-hidden');
+        modalAksesPortal.classList.add('show');
+        modalAksesPortal.style.display = 'block';
+        modalAksesPortal.setAttribute('aria-modal', 'true');
+        modalAksesPortal.removeAttribute('inert');
+        document.body.classList.add('modal-open');
+        
+        if (!document.querySelector('.modal-backdrop')) {
+            const backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop fade show';
+            document.body.appendChild(backdrop);
+        }
+    }
+
+    function closeAksesPortalModal() {
+        if (document.activeElement) {
+            document.activeElement.blur(); 
+        }
+        modalAksesPortal.classList.remove('show');
+        modalAksesPortal.style.display = 'none';
+        modalAksesPortal.setAttribute('aria-hidden', 'true');
+        modalAksesPortal.removeAttribute('aria-modal');
+        modalAksesPortal.setAttribute('inert', ''); 
+        document.body.classList.remove('modal-open');
+        const backdrop = document.querySelector('.modal-backdrop');
+        if (backdrop) {
+            backdrop.remove();
+        }
+    }
+
+    // Bind Close Buttons for Akses Portal Modal
+    modalAksesPortal.querySelectorAll('[data-bs-dismiss="modal"]').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            closeAksesPortalModal();
+        });
+    });
+
+    // Handle open modal click
+    const btnAksesPortalList = document.querySelectorAll('.btn-akses-portal');
+    btnAksesPortalList.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const d = this.dataset;
+            portalDisplayNama.innerText = d.nama;
+            portalInputUsername.value = d.username || '';
+            portalInputPassword.value = '';
+            
+            // Set pagination page and filters
+            document.getElementById('portal-input-page').value = d.page || '1';
+            document.getElementById('portal-input-status').value = '{{ current_status }}';
+            document.getElementById('portal-input-q').value = '{{ current_keyword }}';
+
+            // Set action URL
+            formAksesPortal.action = `{{ base_url }}/warga/update-akun/${d.id}`;
+            
+            openAksesPortalModal();
+        });
+    });
+
+});
+</script>
+{% endblock %}

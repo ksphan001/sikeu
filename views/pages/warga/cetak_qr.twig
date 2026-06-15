@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Cetak Kartu Warga</title>
+    <style>
+        /* FONTS */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        /* RESET & BASE */
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            background: #e0e0e0; 
+            -webkit-print-color-adjust: exact; 
+        }
+
+        /* PAGE SETUP (F4) */
+        .page-sheet {
+            width: 215mm;
+            height: 330mm;
+            background: #fff;
+            margin: 20px auto;
+            padding: 10mm; 
+            box-sizing: border-box;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0; /* No gap for cutting */
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            page-break-after: always;
+        }
+
+        /* CARD STYLE */
+        .card-item {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border: 1px dashed #999; /* Cutting line */
+            border-radius: 0; /* Rectangular for easy cutting */
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            box-shadow: none;
+        }
+
+        /* BACKGROUND PATTERN (Optional Watermark) */
+        .card-bg {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0.03;
+            background-image: repeating-linear-gradient(45deg, #000 0, #000 1px, transparent 0, transparent 50%);
+            background-size: 10px 10px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* HEADER */
+        .card-header {
+            background: #206bc4; /* Official Blue */
+            color: white;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 1;
+            border-bottom: 3px solid #1a5cwy;
+        }
+        .header-logo {
+            width: 45px;
+            height: 45px;
+            background: white;
+            border-radius: 50%;
+            padding: 2px;
+            object-fit: contain;
+        }
+        .header-text {
+            flex-grow: 1;
+            line-height: 1.2;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .header-title {
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .header-subtitle {
+            font-size: 10px;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        /* CONTENT */
+        .card-body {
+            flex-grow: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1;
+            text-align: center;
+        }
+
+        /* PHOTO & IDENTITY ROW */
+        .identity-section {
+            width: 100%;
+            border-bottom: 2px dashed #eee;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+        .warga-name {
+            font-size: 22px;
+            font-weight: 800;
+            color: #202020;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .warga-id {
+            display: inline-block;
+            background: #f0f2f5;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+        .warga-address {
+            font-size: 12px;
+            color: #666;
+            max-width: 90%;
+            margin: 0 auto;
+            line-height: 1.4;
+        }
+
+        /* QR CODE */
+        .qr-section {
+            background: #fff;
+            padding: 10px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            display: inline-block;
+        }
+        .qr-img {
+            width: 140px;
+            height: 140px;
+            display: block;
+        }
+
+        /* FOOTER */
+        .card-footer {
+            background: #f8f9fa;
+            padding: 10px;
+            text-align: center;
+            font-size: 10px;
+            color: #888;
+            border-top: 1px solid #eee;
+            z-index: 1;
+        }
+
+        /* NO PRINT TOOLS */
+        .no-print {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 999;
+            text-align: center;
+        }
+        .btn-print {
+            background: #206bc4;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-print:hover { background: #1a5cwy; }
+
+        @media print {
+            body { background: white; }
+            .no-print { display: none; }
+            .page-sheet { 
+                margin: 0; 
+                box-shadow: none; 
+                width: 215mm;
+                height: 330mm;
+                /* Force Print Settings to match */
+            }
+            @page { margin: 0; size: 215mm 330mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn-print">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2" /><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4" /><rect x="7" y="13" width="10" height="8" rx="2" /></svg>
+            Print Kartu (F4)
+        </button>
+        <div style="margin-top:10px; font-size:12px; color:#666;">
+            Pastikan ukuran kertas printer <strong>F4 / Folio</strong> (215x330mm).
+        </div>
+    </div>
+
+    {% set chunked_warga = list_warga|batch(4) %}
+
+    {% for page in chunked_warga %}
+    <div class="page-sheet">
+        {% for warga in page %}
+        <div class="card-item">
+            <div class="card-bg"></div>
+            
+            <!-- Header -->
+            <div class="card-header">
+                <div class="header-text">
+                    <div class="header-title">{{ p.nama_rt|default('KARTU IDENTITAS') }}</div>
+                    <div class="header-subtitle">Kel. {{ p.kelurahan }}, Kec. {{ p.kecamatan }}, <br>Kota {{ p.kota }}</div>
+                </div>
+            </div>
+
+            <!-- Body -->
+            <div class="card-body">
+                <div class="identity-section">
+                    <div class="warga-name">{{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}</div>
+                    <div class="warga-id">ID: {{ warga.id }}</div>
+                    <div class="warga-address">
+                        {{ warga.alamat | default('Alamat tidak tersedia') }}
+                        {% if warga.no_rumah %} No. {{ warga.no_rumah }}{% endif %}
+                    </div>
+                </div>
+
+                <div class="qr-section">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data={{ warga.id }}" class="qr-img" alt="QR Code">
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="card-footer">
+                Simpan kartu ini sebagai bukti identitas yang sah.
+            </div>
+        </div>
+        {% endfor %}
+        
+        {# Fill empty slots to maintain grid if needed (Optional) #}
+    </div>
+    {% endfor %}
+
+</body>
+</html>

@@ -1,0 +1,205 @@
+{% import "macros/honorific.twig" as h %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Daftar Hadir - {{ p.agenda }}</title>
+    <style>
+        /* Base Styling - Mirip cetak_notulensi.twig */
+        body { font-family: "Times New Roman", Times, serif; margin: 0; padding: 0; background: #ccc; }
+        
+        .page-sheet {
+            width: 215mm;
+            min-height: 330mm;
+            background: #fff;
+            margin: 0 auto;
+            padding: 1.5cm;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        /* Kop Surat */
+        .kop-container {
+            border-bottom: 3px double #000;
+            padding-bottom: 5px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+            position: relative;
+        }
+        
+        .logo {
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            max-width: 80px;
+            max-height: 80px;
+        }
+
+        .kop-text { 
+            text-align: center; 
+            width: 100%;
+            padding-left: 90px; padding-right: 10px;
+        }
+        .kop-text h3 { margin: 0; font-size: 12pt; font-weight: normal; text-transform: uppercase; letter-spacing: 1px; }
+        .kop-text h2 { margin: 2px 0; font-size: 13pt; font-weight: bold; text-transform: uppercase; }
+        .kop-text h1 { margin: 0; font-size: 16pt; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Judul Dokumen */
+        .judul-container { text-align: center; margin-bottom: 25px; }
+        .judul-laporan { font-weight: bold; font-size: 14pt; text-decoration: underline; text-transform: uppercase; margin-bottom: 5px; }
+
+        /* Detail Rapat */
+        .meta-table { width: 100%; margin-bottom: 20px; font-size: 11pt; border: none; }
+        .meta-table td { padding: 4px; vertical-align: top; border: none; }
+        .meta-label { width: 120px; font-weight: bold; }
+
+        /* Tabel Presensi */
+        table.attendance { width: 100%; border-collapse: collapse; font-size: 11pt; }
+        table.attendance th, table.attendance td { border: 1px solid #000; padding: 8px; }
+        table.attendance th { background: #eee; text-align: center; font-weight: bold; }
+        table.attendance td { vertical-align: middle; }
+        .col-no { width: 40px; text-align: center; }
+        .col-ttd { width: 150px; }
+
+        /* Tanda Tangan */
+        .ttd-container { width: 100%; margin-top: 40px; display: table; page-break-inside: avoid; }
+        .ttd-box { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+        .ttd-space { height: 70px; }
+
+        /* Utility Buttons */
+        .no-print { text-align: center; padding: 15px; background: #333; color: white; position: sticky; top: 0; z-index: 100; margin-bottom: 20px; }
+        .btn { padding: 8px 15px; background: #206bc4; color: white; border: none; cursor: pointer; border-radius: 4px; font-weight: bold; margin: 0 5px; }
+        .btn-close { background: #6c757d; }
+
+        @media print {
+            body { background: none; }
+            .no-print { display: none; }
+            .page-sheet { margin: 0; border: none; width: auto; min-height: auto; padding: 0; }
+            @page { size: 215mm 330mm; margin: 10mm 15mm 15mm 15mm; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        <button onclick="window.print()" class="btn">🖨️ Cetak</button>
+        <button onclick="if(window.history.length > 1) { window.history.back(); } else { window.close(); }" class="btn btn-close">Tutup</button>
+    </div>
+
+    <div class="page-sheet">
+        <!-- KOP SURAT -->
+        <div class="kop-container">
+            {% if s.logo_path %}
+                <img src="{{ base_url }}/{{ s.logo_path }}" class="logo" alt="Logo">
+            {% endif %}
+            <div class="kop-text">
+                <h3>PEMERINTAH KOTA {{ s.kota|default('SEMARANG')|upper }}</h3>
+                <h2>KELURAHAN {{ s.kelurahan|default('TLOGOMULYO')|upper }} KECAMATAN {{ s.kecamatan|default('PEDURUNGAN')|upper }}</h2>
+                <h1>{{ s.nama_rt|default('RT. 02/RW. 08')|upper }}</h1>
+            </div>
+        </div>
+
+        <div class="judul-container">
+            <div class="judul-laporan">DAFTAR HADIR RAPAT</div>
+        </div>
+
+        <!-- DETAIL RAPAT -->
+        <table class="meta-table">
+            <tr>
+                <td class="meta-label">Hari / Tanggal</td>
+                <td>: 
+                    {% set days = {'Sunday': 'Minggu', 'Monday': 'Senin', 'Tuesday': 'Selasa', 'Wednesday': 'Rabu', 'Thursday': 'Kamis', 'Friday': 'Jumat', 'Saturday': 'Sabtu'} %}
+                    {{ days[p.tanggal_pertemuan|date("l")] }}, {{ p.tanggal_pertemuan|date("Y-m-d")|tanggal_indo }}
+                </td>
+            </tr>
+            <tr>
+                <td class="meta-label">Waktu</td>
+                <td>: {{ p.waktu_pertemuan|date("H:i") }} WIB - Selesai</td>
+            </tr>
+            <tr>
+                <td class="meta-label">Tempat</td>
+                <td>: 
+                    {% if p.id_warga_tuan_rumah %}
+                        Rumah {{ h.sapaan(p.jenis_kelamin, p.status_perkawinan) }}{{ p.nama_warga }}
+                    {% else %}
+                       {{ p.lokasi_tambahan }}
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td class="meta-label">Agenda</td>
+                <td>: {{ p.agenda }}</td>
+            </tr>
+        </table>
+
+        <!-- TABEL ABSENSI -->
+        <table class="attendance">
+            <thead>
+                <tr>
+                    <th class="col-no">No.</th>
+                    <th>Nama Lengkap</th>
+                    <!-- Kolom Alamat Dihapus -->
+                    <th class="col-ttd">Tanda Tangan</th>
+                    <th>Keterangan</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for warga in list_peserta %}
+                <tr>
+                    <td class="col-no">{{ loop.index }}.</td>
+                    <td>
+                        <div style="font-weight: bold;">
+                            {{ h.sapaan(warga.jenis_kelamin, warga.status_perkawinan) }}{{ warga.nama_warga }}
+                        </div>
+                    </td>
+                    <!-- TD Alamat Dihapus -->
+                    <td style="height: 35px;">
+                        <!-- Nomor urut kecil di kolom TTD untuk estetika -->
+                        <span style="font-size: 8pt; color: #999; float: left; margin-top: -5px;">{{ loop.index }}.</span>
+                    </td>
+                    <td></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" style="text-align: center; padding: 20px;">
+                        <em>Belum ada warga yang ditandai sebagai Peserta Rapat Rutin. Silakan atur di Data Warga.</em>
+                    </td>
+                </tr>
+                {% endfor %}
+                
+                <!-- Extra Empty Rows (Cadangan) -->
+                {% for i in 1..5 %}
+                <tr>
+                    <td class="col-no"></td>
+                    <td></td>
+                    <!-- TD Alamat Dihapus -->
+                    <td style="height: 35px;"></td>
+                    <td></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <!-- TANDA TANGAN -->
+        <div class="ttd-container">
+            <div class="ttd-box">
+                <p>Mengetahui,<br>Ketua RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ s.nama_ketua_rt|default('....................') }})</u></strong></p>
+            </div>
+            <div class="ttd-box">
+                <p>{{ s.kota_saja|default('Semarang') }}, {{ p.tanggal_pertemuan|date("Y-m-d")|tanggal_indo }}<br>Sekretaris RT</p>
+                <div class="ttd-space"></div>
+                <p><strong><u>({{ s.nama_sekretaris|default('....................') }})</u></strong></p>
+            </div>
+        </div>
+
+    </div>
+
+</body>
+</html>
